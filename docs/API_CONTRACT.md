@@ -102,12 +102,15 @@ Access: **P** public, **U** any logged-in user, **O** owner, **M** moderator or 
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/register/` | P | Body: `email`, `display_name`, `password`. Returns `{ "access": "...", "user": User }` and sets the refresh cookie. |
-| POST | `/api/auth/login/` | P | Body: `email`, `password`. Same response as register. |
-| POST | `/api/auth/refresh/` | cookie | Returns `{ "access": "..." }` and a rotated cookie. |
-| POST | `/api/auth/logout/` | cookie | Invalidates the refresh token and clears the cookie. Returns 204. |
+| GET | `/api/auth/csrf/` | P | Returns 204 and sets the `csrftoken` cookie. Call it before refresh or logout if the cookie is missing. |
+| POST | `/api/auth/register/` | P | Body: `email`, `display_name`, `password`. Returns 201 `{ "access": "...", "user": User }` and sets the refresh cookie. `role` is ignored: everyone registers as `citizen`. |
+| POST | `/api/auth/login/` | P | Body: `email`, `password`. Returns 200 with the same body as register. Wrong email or password returns 401 `{"detail": "Invalid email or password."}` (the same message for both). |
+| POST | `/api/auth/refresh/` | cookie | Needs the `X-CSRFToken` header. Returns `{ "access": "..." }` and a rotated cookie. No cookie, or an invalid, expired, blacklisted or deactivated-user token returns 401 (and clears the cookie). Missing CSRF header returns 403. |
+| POST | `/api/auth/logout/` | cookie | Needs the `X-CSRFToken` header. Invalidates the refresh token and clears the cookie. Returns 204, also when there was no cookie. |
 | GET | `/api/auth/me/` | U | Returns User. |
-| PATCH | `/api/auth/me/` | U | Body: `display_name`. Returns User. |
+| PATCH | `/api/auth/me/` | U | Body: `display_name`. Returns User. Other fields (`email`, `role`) are ignored. |
+
+Rate limits: register and login 10 per minute per IP; refresh and logout 60 per minute per IP; anonymous requests to other endpoints 100 per minute per IP. Exceeding returns 429.
 
 ### Categories (Step 4)
 

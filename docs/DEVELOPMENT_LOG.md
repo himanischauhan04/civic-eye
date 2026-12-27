@@ -8,8 +8,8 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 |---|---|---|
 | 0 | Laptop setup, repository created | Done (2026-12-27) |
 | 1 | Design documents | Done (2026-12-27) |
-| 2 | Docker, PostGIS, Django running, custom User model | In review |
-| 3 | Authentication and the React shell | Not started |
+| 2 | Docker, PostGIS, Django running, custom User model | Done (2026-12-27) |
+| 3 | Authentication and the React shell | 3a backend in review, 3b not started |
 | 4 | Categories and reports with photos | Not started |
 | 5 | Map and nearby search | Not started |
 | 6 | Moderation and admin dashboard | Not started |
@@ -38,3 +38,11 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - `/api/health/` reports database and PostGIS version.
 - Tests: 5 user tests, health test, and a PostGIS `ST_DWithin` test (longitude first, distance in metres).
 - Tested outside Docker on PostgreSQL 16 / PostGIS 3.4: 7 tests pass, `ruff` clean, `makemigrations --check` clean, health endpoint and admin login page respond. The Docker files themselves were not run by the author of this step; verify with the commands in the Step 2 notes.
+
+### 2026-12-27: Step 2 verified, Step 3a
+- Step 2 verified by the developer on Windows: Docker image `postgis/postgis:17-3.7` works, health endpoint reports PostGIS 3.7, admin login works, 7 tests pass. Committed as 2ec8094.
+- Step 3a: auth endpoints (csrf, register, login, refresh, logout, me), role permission classes, throttling, Simple JWT with refresh rotation and blacklist.
+- Found by a test: Simple JWT raises `AuthenticationFailed` (not `InvalidToken`) for a deactivated user, which DRF turned into a 403 on refresh. Fixed so it returns 401.
+- Tested outside Docker (PostgreSQL 16 / PostGIS 3.4): 37 tests pass, `ruff` clean, no missing migrations, and a curl run of the full cookie flow behaved as designed.
+- Known limitation: registering with an existing email reveals that the email is registered (account enumeration). Accepted for the MVP; revisit in Step 12.
+- Known limitation: throttling uses the client IP; behind a proxy this needs a proxy setting. To be handled in Step 7 (deployment).
