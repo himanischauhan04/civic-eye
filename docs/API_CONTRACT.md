@@ -1,0 +1,198 @@
+# CivicEye: API Contract (v0.1)
+
+This is the agreement between the Django backend and the React frontend. Change this file in the same commit as the API. The "Step" column says when each endpoint is built (see `DEVELOPMENT_LOG.md`).
+
+## 1. Conventions
+
+- Base path: `/api/`. In development the Vite dev server proxies `/api` to Django, so the browser sees one origin.
+- Format: JSON with `snake_case` keys. Exceptions: file uploads use `multipart/form-data`.
+- Timestamps: ISO 8601 in UTC, for example `2026-12-27T09:30:00Z`.
+- Authentication header: `Authorization: Bearer <access_token>`.
+- IDs: integers.
+- Coordinates: `latitude` and `longitude` as decimal numbers in degrees (WGS 84).
+- Distances: metres.
+
+**Pagination** (list endpoints):
+
+```json
+{ "count": 134, "next": "http://host/api/reports/?page=2", "previous": null, "results": [ ... ] }
+```
+
+Query parameters: `page` (default 1) and `page_size` (default 20, maximum 100).
+
+**Errors**
+
+| Status | Meaning | Body |
+|---|---|---|
+| 400 | Validation failed | `{"title": ["This field is required."], "images": ["At most 5 images."]}` |
+| 401 | Not logged in or token expired | `{"detail": "Authentication credentials were not provided."}` |
+| 403 | Logged in but not allowed | `{"detail": "You do not have permission to perform this action."}` |
+| 404 | Not found, or not visible to you | `{"detail": "Not found."}` |
+| 429 | Rate limit | `{"detail": "Request was throttled. Expected available in 30 seconds."}` |
+
+A report you are not allowed to see returns 404, not 403, so its existence is not revealed.
+
+## 2. Authentication model
+
+- **Access token:** a JWT valid for 15 minutes, returned in the JSON body. The frontend keeps it in memory only (never `localStorage`).
+- **Refresh token:** valid for 7 days, sent only in an `HttpOnly` cookie named `refresh_token`, with `Path=/api/auth/`, `SameSite=Lax`, and `Secure` in production. JavaScript cannot read it.
+- **Rotation:** every refresh issues a new refresh token and invalidates the old one. Logout invalidates it too.
+- **CSRF:** the refresh and logout endpoints use the cookie, so they are protected with Django's CSRF token (`csrftoken` cookie plus `X-CSRFToken` header).
+- **Page reload:** the frontend calls `POST /api/auth/refresh/` on startup to get a new access token if the cookie exists.
+- **Deployment rule:** the cookie only works reliably when the frontend and API are on the same site, for example `civiceye.example` and `api.civiceye.example`, or behind one proxy. Different registrable domains (for example a `vercel.app` frontend and a `onrender.com` API) can be blocked by browsers as third-party cookies. We choose hosting with this in mind.
+
+## 3. Enumerations
+
+These are the only valid values. The frontend mirrors them in `types/`. Values are sent exactly as written, in upper or lower case as shown.
+
+| Name | Values |
+|---|---|
+| Report status | `PENDING`, `UNDER_REVIEW`, `ACKNOWLEDGED`, `IN_PROGRESS`, `RESOLVED`, `REJECTED` |
+| User role | `citizen`, `moderator`, `admin` |
+| Verification type | `STILL_EXISTS`, `ALREADY_FIXED`, `INCORRECT` |
+| Notification kind | `STATUS_CHANGED`, `NEW_VERIFICATION`, `NEW_COMMENT`, `REPORT_RESOLVED` |
+| Duplicate action | `confirm`, `dismiss` |
+
+Allowed status transitions are defined in `REQUIREMENTS.md` section 6.
+
+## 4. Objects
+
+**User** (own profile)
+
+```json
+{ "id": 7, "email": "asha@example.com", "display_name": "Asha", "role": "citizen", "date_joined": "2026-12-27T09:30:00Z" }
+```
+
+**PublicUser** (shown to others, never contains email)
+
+```json
+{ "id": 7, "display_name": "Asha" }
+```
+
+**Category**
+
+```json
+{ "id": 1, "name": "Pothole", "slug": "pothole", "icon": "construction" }
+```
+
+**Report** (list item)
+
+```json
+{
+  "id": 12, "title": "Pothole near college gate", "category": { "id": 1, "name": "Pothole", "slug": "pothole", "icon": "construction" },
+  "status": "PENDING", "latitude": 15.4909, "longitude": 73.8278, "address": "NIT Goa Road",
+  "thumbnail": "https://.../reports/2026/12/ab12.jpg", "reporter": { "id": 7, "display_name": "Asha" },
+  "created_at": "2026-12-27T09:30:00Z"
+}
+```
+
+**Report** (detail) adds: `description`, `images` (list of `{ "id", "url", "position" }`), `updated_at`, `resolved_at`, `history` (list of status history items), and `permissions` (`{ "can_edit": true, "can_delete": true, "can_change_status": false }` computed for the current user, so the frontend does not guess).
+
+**StatusHistoryItem**
+
+```json
+{ "old_status": "PENDING", "new_status": "UNDER_REVIEW", "changed_by": { "id": 2, "display_name": "Mod Ravi" }, "note": "", "changed_at": "2026-12-27T10:00:00Z" }
+```
+
+## 5. Endpoints
+
+Access: **P** public, **U** any logged-in user, **O** owner, **M** moderator or admin, **A** admin.
+
+### Auth (Step 3)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register/` | P | Body: `email`, `display_name`, `password`. Returns `{ "access": "...", "user": User }` and sets the refresh cookie. |
+| POST | `/api/auth/login/` | P | Body: `email`, `password`. Same response as register. |
+| POST | `/api/auth/refresh/` | cookie | Returns `{ "access": "..." }` and a rotated cookie. |
+| POST | `/api/auth/logout/` | cookie | Invalidates the refresh token and clears the cookie. Returns 204. |
+| GET | `/api/auth/me/` | U | Returns User. |
+| PATCH | `/api/auth/me/` | U | Body: `display_name`. Returns User. |
+
+### Categories (Step 4)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/categories/` | P | Active categories, ordered by `sort_order`. Not paginated. |
+
+### Reports (Step 4)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/reports/` | P | Paginated list. Filters below. |
+| POST | `/api/reports/` | U | `multipart/form-data`: `title`, `description`, `category` (slug), `latitude`, `longitude`, `address` (optional), `images` (1 to 5 files). Returns 201 with the detail object. |
+| GET | `/api/reports/{id}/` | P | Detail. REJECTED reports are visible only to the owner and moderators. |
+| PATCH | `/api/reports/{id}/` | O | Text fields only: `title`, `description`, `category`, `address`. Only while PENDING. |
+| DELETE | `/api/reports/{id}/` | O | Only while PENDING. Returns 204. |
+
+List filters: `category=<slug>`, `status=<STATUS>`, `search=<text>` (title and description), `ordering=-created_at` (default) or `created_at`, `mine=true` (U), `following=true` (U, post-MVP).
+
+### Map and nearby (Step 5)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/reports/map/` | P | Lightweight markers. Params: `bbox=minLng,minLat,maxLng,maxLat` (required), `category`, `status`. Returns `{ "count": n, "truncated": false, "results": [ { "id", "title", "latitude", "longitude", "category": "pothole", "status": "PENDING" } ] }`. At most 500 results. If more exist, `truncated` is true and the frontend asks the user to zoom in. |
+| GET | `/api/reports/nearby/` | P | Params: `lat`, `lng` (required), `radius` in metres (default 1000, maximum 20000), plus `category` and `status`. Same objects as the list, with an extra `distance_m`, sorted by distance, paginated. |
+
+Errors: missing or invalid coordinates and a radius over the maximum return 400.
+
+### Status workflow (Step 6)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/reports/{id}/status/` | M (A for reopening) | Body: `{ "status": "UNDER_REVIEW", "note": "" }`. Returns the updated detail. Invalid transitions return 400 `{"status": ["Cannot move from PENDING to RESOLVED."]}`. A missing note on reject or reopen returns 400. |
+| GET | `/api/moderation/queue/` | M | Reports needing attention: PENDING and UNDER_REVIEW first, oldest first. Paginated. |
+
+### Admin overview (Step 6)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/analytics/overview/` | M | `{ "total": 0, "by_status": { "PENDING": 0 }, "by_category": [ { "slug": "pothole", "count": 0 } ] }` |
+
+### Verification (Step 8)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| PUT | `/api/reports/{id}/verification/` | U | Body: `{ "verification_type": "STILL_EXISTS" }`. Creates or changes the user's vote. Returns the summary. Voting on your own report returns 403. |
+| DELETE | `/api/reports/{id}/verification/` | U | Withdraws the user's vote. 204. |
+| GET | `/api/reports/{id}/verification/` | P | Summary: `{ "still_exists": 4, "already_fixed": 1, "incorrect": 0, "my_vote": "STILL_EXISTS" }` (`my_vote` is null when logged out). |
+
+### Comments and follow (Step 8)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/reports/{id}/comments/` | P | Paginated, oldest first, hidden comments omitted. |
+| POST | `/api/reports/{id}/comments/` | U | Body: `{ "text": "..." }`. |
+| POST | `/api/comments/{id}/hide/` | M | Hides a comment. |
+| PUT | `/api/reports/{id}/follow/` | U | Follow. 204. |
+| DELETE | `/api/reports/{id}/follow/` | U | Unfollow. 204. |
+
+### Duplicates (Step 9)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/reports/{id}/duplicates/` | M | Candidates with `distance_m`, `score` and the matching signals. |
+| POST | `/api/duplicates/{id}/resolve/` | M | Body: `{ "action": "confirm" \| "dismiss", "note": "" }`. |
+
+### Analytics (Step 10)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/analytics/trends/` | M | Reports per week or month. Params: `interval`, `from`, `to`. |
+| GET | `/api/analytics/hotspots/` | M | Grid cells with unresolved counts. Params: `cell_size_m`, `category`, `from`, `to`. |
+
+### Notifications (Step 11)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/notifications/` | U | Own notifications, newest first, paginated. `unread=true` filters. |
+| GET | `/api/notifications/unread-count/` | U | `{ "count": 3 }` |
+| POST | `/api/notifications/{id}/read/` | U | Marks one as read. |
+| POST | `/api/notifications/read-all/` | U | Marks all as read. |
+
+## 6. Rules the frontend can rely on
+
+- A report always has at least one image in responses.
+- `permissions` on a report detail is the source of truth for showing edit, delete and status buttons.
+- A status change returns the whole updated report so the UI can refresh in one step.
+- All list endpoints are paginated except `/api/categories/` and `/api/reports/map/`.
