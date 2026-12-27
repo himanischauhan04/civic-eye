@@ -1,0 +1,39 @@
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "tailwindcss";
+
+@theme {
+  /* Night-time city navy, from darkest (page) to lightest (borders, hover) */
+  --color-ink-950: #07121f;
+  --color-ink-900: #0b1c30;
+  --color-ink-800: #122c48;
+  --color-ink-700: #1c3f64;
+
+  /* Civic blue: links, focus, secondary accents */
+  --color-civic-300: #8ec1ff;
+  --color-civic-400: #5aa6ff;
+  --color-civic-500: #2f80ed;
+  --color-civic-600: #1f64c9;
+
+  /* Leaf green: the primary action colour ("resolved", "go") */
+  --color-leaf-300: #7be8bc;
+  --color-leaf-400: #3fd69a;
+  --color-leaf-500: #1fbf80;
+
+  /* Names used by the pages that are not redesigned yet (Account, etc.) */
+  --color-brand-50: #eef6ff;
+  --color-brand-600: #1d5fd1;
+  --color-brand-700: #1749a3;
+
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  @apply bg-slate-50 font-sans text-slate-900 antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-civic-400);
+  outline-offset: 2px;
+}

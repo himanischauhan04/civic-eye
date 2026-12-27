@@ -9,7 +9,7 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 | 0 | Laptop setup, repository created | Done (2026-12-27) |
 | 1 | Design documents | Done (2026-12-27) |
 | 2 | Docker, PostGIS, Django running, custom User model | Done (2026-12-27) |
-| 3 | Authentication and the React shell | 3a backend in review, 3b not started |
+| 3 | Authentication and the React shell | 3a done, 3b in review |
 | 4 | Categories and reports with photos | Not started |
 | 5 | Map and nearby search | Not started |
 | 6 | Moderation and admin dashboard | Not started |
@@ -46,3 +46,11 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Tested outside Docker (PostgreSQL 16 / PostGIS 3.4): 37 tests pass, `ruff` clean, no missing migrations, and a curl run of the full cookie flow behaved as designed.
 - Known limitation: registering with an existing email reveals that the email is registered (account enumeration). Accepted for the MVP; revisit in Step 12.
 - Known limitation: throttling uses the client IP; behind a proxy this needs a proxy setting. To be handled in Step 7 (deployment).
+
+### 2026-12-27: Step 3a verified, Step 3b
+- Step 3a verified by the developer on Windows: 37 backend tests pass, admin works. Committed as f12d112.
+- Step 3b: Vite + React 19 + TypeScript + Tailwind 4 app in `frontend/`: API client with silent refresh, `AuthProvider`, protected and role routes, Login, Register, Account (edit display name), Home, Not found.
+- Design choices: access token only in memory; one shared refresh call for simultaneous 401s (refresh tokens rotate, so parallel refreshes would invalidate each other); React StrictMode double-start does not cause a second refresh.
+- Tested outside Docker: 25 Vitest tests, `tsc` build and `oxlint` clean. A headless Chromium run against the real Django + PostGIS backend through the Vite proxy passed: register, cookie flags (HttpOnly, path /api/auth/, SameSite=Lax), nothing in localStorage, reload keeps the login with exactly one refresh call, profile edit, logout survives reload, wrong-password message, login returns to the wanted page, duplicate email rejected.
+- Not tested: Windows-specific behaviour; the browser console shows one expected 401 on `/api/auth/refresh/` on every anonymous visit (the app asks "am I logged in?" and the server says no).
+- Removed from the dependency list for now: Leaflet, React-Leaflet, Recharts. They return in Steps 5 and 10.

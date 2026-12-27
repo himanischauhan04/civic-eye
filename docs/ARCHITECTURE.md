@@ -48,11 +48,13 @@ Rule: views stay thin. If a rule must hold no matter how a change is made, it go
 | Folder | Responsibility |
 |---|---|
 | `pages/` | One component per route, kept small |
-| `components/` | Reusable UI pieces, including `maps/` |
-| `services/` | All API calls (`api.ts` plus one module per area). Nothing else calls `fetch`. |
-| `context/` | Auth state (access token in memory) |
-| `types/` | TypeScript types that mirror `API_CONTRACT.md` |
-| `hooks/`, `utils/` | Shared logic |
+| `components/` | Reusable UI pieces (`Navbar`, `Field`, `ProtectedRoute`, later `maps/`) |
+| `lib/` | `api.ts`: the only module that calls `fetch`. Holds the access token in memory, adds the Authorization header, refreshes once on a 401, and shares a single refresh between simultaneous requests. |
+| `auth/` | `AuthProvider` (who is logged in, restored on startup through the refresh cookie), `context.ts` (`useAuth` hook) |
+| `types/` | TypeScript types that mirror `API_CONTRACT.md`, plus the role ranking |
+| `test/` | Test setup and helpers (a fake `fetch`) |
+
+In development, Vite serves the app on `localhost:5173` and forwards `/api` to Django on port 8000, so the browser sees one origin. Route guards (`ProtectedRoute`) only decide what the screen shows; the real permission checks are in Django.
 
 ## 5. Decisions
 
