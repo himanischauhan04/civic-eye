@@ -88,3 +88,15 @@ export function viewFromParams(params: URLSearchParams): View | null {
     zoom: Number.isFinite(zoom) && zoom >= 3 && zoom <= 19 ? Math.round(zoom) : 16,
   }
 }
+
+/** Turns the server's [west, south, east, north] into Leaflet's [[south, west], [north, east]]. Null if it makes no sense. */
+export function boxToBounds(box: number[] | null | undefined): [[number, number], [number, number]] | null {
+  if (!box || box.length !== 4 || !box.every(Number.isFinite)) return null
+  const [west, south, east, north] = box
+  if (west >= east || south >= north) return null
+  if (Math.abs(west) > 180 || Math.abs(east) > 180 || Math.abs(south) > 90 || Math.abs(north) > 90) return null
+  return [
+    [south, west],
+    [north, east],
+  ]
+}

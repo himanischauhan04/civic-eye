@@ -137,6 +137,7 @@ List filters: `category=<slug>`, `status=<STATUS>` (an unknown value returns 400
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/reports/map/` | P | Lightweight markers. Params: `bbox=minLng,minLat,maxLng,maxLat` (required), `category`, `status`. Returns `{ "count": n, "truncated": false, "results": [ { "id", "title", "latitude", "longitude", "category": "pothole", "status": "PENDING" } ] }`. At most 500 results. If more exist, `truncated` is true and the frontend asks the user to zoom in. |
+| GET | `/api/reports/map/extent/` | P | Where the map should open. Params: `category`, `status`. Returns `{ "count": n, "bbox": [west, south, east, north] }`, or `"bbox": null` when nothing matches. The box is built from the newest 200 matching reports, using the 10th to 90th percentile so one far-away report cannot stretch it (with fewer than 10 reports it simply covers all of them), plus a margin and a minimum size of about 1 km. `count` is the number of all matching reports. |
 | GET | `/api/reports/nearby/` | P | Params: `lat`, `lng` (required), `radius` in metres (default 1000, maximum 20000), plus `category` and `status`. Same objects as the list, with an extra `distance_m`, sorted by distance, paginated. |
 
 Rules:

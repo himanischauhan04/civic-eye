@@ -11,7 +11,7 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 | 2 | Docker, PostGIS, Django running, custom User model | Done (2026-12-27) |
 | 3 | Authentication and the React shell | 3a backend in review, 3b not started |
 | 4 | Categories and reports with photos | Done (2026-12-27) |
-| 5 | Map and nearby search | 5a done (2026-12-28), 5b frontend in review |
+| 5 | Map and nearby search | 5a, 5b done (2026-12-28); 5c (map opens where the reports are) in review |
 | 6 | Moderation and admin dashboard | Not started |
 | 7 | MVP deployment | Not started |
 | 8 | Verification, comments, follow | Not started |
@@ -86,3 +86,11 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Tested outside Docker: 95 Vitest tests pass (57 earlier, 38 new or rewritten; react-leaflet is replaced by a small fake because jsdom cannot draw maps), `tsc`, `oxlint` and the production build are clean. A headless Chromium run against the real backend and the real Leaflet confirmed: creating reports by clicking the map, dragging the pin, the mini map, pins and popups, filters, near me with 1 km and 5 km, panning sending a new request, the mobile layout, no page errors, and no requests for Leaflet's default marker images.
 - NOT verified in my environment: the actual map pictures (tiles), because the sandbox cannot reach openstreetmap.org. The developer must confirm the real map imagery and the look on a real phone.
 - Known limitations: (1) reports at exactly the same spot draw on top of each other (clustering or fanning out can come later; duplicates are Step 9); (2) the click-to-pin map cannot be operated by keyboard alone, so keyboard users must use "Use my current location" (a search box for addresses can fix this later); (3) the public OpenStreetMap tile server is for light use only; (4) the near-me list shows the nearest 20 only.
+
+### 2026-12-28: Step 5b verified, Step 5c (map opens where the reports are)
+- Step 5b verified by the developer on Windows (95 frontend tests pass; real map tiles, pins, popups, picker, near me and mini map look right).
+- Request: `/map` should open centred on the reports instead of always on Goa, and use Goa only when there are no reports.
+- Backend: `GET /api/reports/map/extent/` (public, same visibility rules and `category`/`status` filters as the map). The pure function `reports/extent.py` builds the box from the newest 200 reports: 10th to 90th percentile of longitude and latitude (so one outlier cannot stretch it), 15% margin, minimum size about 1 km. With fewer than 10 reports nothing is trimmed, so every report is inside the box.
+- Frontend: with no `?lat=&lng=` in the address, the map page asks for the extent once (using the filters in the address), shows "Finding reports..." for a moment, then opens fitted to the box (maximum zoom 17). If there are no reports, the answer is nonsense or the request fails, it opens on Goa. It never moves the map by itself afterwards, for example when the filters change. "See on the full map" links keep their own place.
+- Tested outside Docker: 164 backend tests pass (149 + 15 new), `ruff` clean, no migration needed; 105 frontend tests pass (95 + 10), `tsc`, `oxlint` clean. A headless Chromium run against the real backend confirmed: the map opens on the Goa cluster and a report in Bengaluru did not drag the view away; filtering to a category whose only report is in Bengaluru opens on Bengaluru; no matches falls back to Goa; an address with a place skips the extent request; no page errors.
+- Known limitations: with 10 or more reports, up to about 10% at the edges can sit just outside the opening view (that is the price of ignoring outliers); the dev server asks twice because React's development mode runs effects twice (production asks once).

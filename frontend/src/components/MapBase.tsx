@@ -14,6 +14,8 @@ interface Props {
   latitude?: number
   longitude?: number
   zoom?: number
+  /** Open fitted to this box ([[south, west], [north, east]]). Takes the place of latitude, longitude and zoom. */
+  fitBounds?: LatLngBoundsLiteral
   /** A frozen preview: no dragging or zooming. */
   fixed?: boolean
   label: string
@@ -30,6 +32,7 @@ export function MapBase({
   latitude = DEFAULT_CENTER.latitude,
   longitude = DEFAULT_CENTER.longitude,
   zoom = DEFAULT_ZOOM,
+  fitBounds,
   fixed = false,
   label,
   className = '',
@@ -38,8 +41,9 @@ export function MapBase({
   return (
     <div role="region" aria-label={label} className="size-full">
       <MapContainer
-        center={[latitude, longitude]}
-        zoom={zoom}
+        {...(fitBounds
+          ? { bounds: fitBounds, boundsOptions: { padding: [24, 24], maxZoom: 17 } }
+          : { center: [latitude, longitude], zoom })}
         minZoom={3}
         maxBounds={WORLD}
         maxBoundsViscosity={1}

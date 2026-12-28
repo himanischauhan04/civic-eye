@@ -7,7 +7,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from . import policies, selectors, services
+from . import extent, policies, selectors, services
 from .filters import MapFilter, ReportFilter
 from .models import Category
 from .serializers import (
@@ -47,7 +47,7 @@ class ReportViewSet(
     ordering = ["-created_at", "-id"]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]  # no PUT
 
-    MAP_ACTIONS = ("map_markers", "nearby")
+    MAP_ACTIONS = ("map_markers", "map_extent", "nearby")
     MAX_MAP_MARKERS = 500
 
     def get_throttles(self):
@@ -113,6 +113,14 @@ class ReportViewSet(
         rows = rows[: self.MAX_MAP_MARKERS]
         data = MapMarkerSerializer(rows, many=True).data
         return Response({"count": len(rows), "truncated": truncated, "results": data})
+
+    @action(detail=False, methods=["get"], url_path="map/extent", filter_backends=[])
+    def map_extent(self, request):
+        """Where the map should open: a box around where the newest visible reports are. bbox is null if none."""
+        queryset = self._filtered(selectors.visible_locations(request.user))
+        points = [(loc.x, loc.y) for loc in queryset.values_list("location", flat=True)[: extent.SAMPLE_SIZE]]
+        box = extent.extent_box(points)
+        return Response({"count": queryset.count(), "bbox": list(box) if box else None})
 
     @action(detail=False, methods=["get"], url_path="nearby", filter_backends=[])
     def nearby(self, request):

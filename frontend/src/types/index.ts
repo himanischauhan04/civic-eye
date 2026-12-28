@@ -117,3 +117,9 @@ export interface MapResponse {
 export interface NearbyReport extends ReportSummary {
   distance_m: number
 }
+
+/** Where the map should open. `bbox` is [west, south, east, north], or null when there are no reports yet. */
+export interface MapExtent {
+  count: number
+  bbox: number[] | null
+}

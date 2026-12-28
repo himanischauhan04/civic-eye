@@ -47,8 +47,23 @@ interface MarkerProps {
 }
 
 export const reactLeafletMock = {
-  MapContainer: ({ center, zoom, children }: { center: [number, number]; zoom: number; children?: ReactNode }) => (
-    <div data-testid="map" data-center={center.join(',')} data-zoom={zoom}>
+  MapContainer: ({
+    center,
+    zoom,
+    bounds,
+    children,
+  }: {
+    center?: [number, number]
+    zoom?: number
+    bounds?: unknown
+    children?: ReactNode
+  }) => (
+    <div
+      data-testid="map"
+      data-center={center?.join(',')}
+      data-zoom={zoom}
+      data-bounds={bounds ? JSON.stringify(bounds) : undefined}
+    >
       {children}
     </div>
   ),

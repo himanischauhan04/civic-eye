@@ -1,5 +1,6 @@
 import type {
   Category,
+  MapExtent,
   MapResponse,
   NearbyReport,
   Paginated,
@@ -56,6 +57,11 @@ export const reportsApi = {
     const params = filterParams(filters)
     params.set('bbox', bbox)
     return api.get<MapResponse>(`/api/reports/map/?${params}`)
+  },
+  /** A box around where the newest reports are: where the map should open. */
+  extent: (filters: MapFilters = {}) => {
+    const query = filterParams(filters).toString()
+    return api.get<MapExtent>(`/api/reports/map/extent/${query ? `?${query}` : ''}`)
   },
   /** Reports within `radius` metres of a point, nearest first. */
   nearby: (latitude: number, longitude: number, radius: number, filters: MapFilters = {}) => {

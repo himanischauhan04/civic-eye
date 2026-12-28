@@ -42,6 +42,11 @@ def map_markers(user, bbox):
     )
 
 
+def visible_locations(user):
+    """Only the location column, newest first. Used to decide where the map opens."""
+    return Report.objects.filter(visibility_filter(user)).only("location").order_by("-created_at", "-id")
+
+
 def reports_near(user, latitude, longitude, radius_m):
     """Reports within radius_m metres of a point, nearest first. Distances are real metres (geography)."""
     origin = Point(longitude, latitude, srid=4326)  # longitude first

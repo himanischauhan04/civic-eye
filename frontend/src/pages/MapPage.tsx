@@ -5,7 +5,15 @@ import { Circle, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import { MapBase } from '../components/MapBase'
 import { StatusBadge } from '../components/StatusBadge'
 import { describeError } from '../lib/api'
-import { DEFAULT_RADIUS, formatDistance, RADIUS_OPTIONS, toBBox, viewFromParams, zoomForRadius } from '../lib/map'
+import {
+  boxToBounds,
+  DEFAULT_RADIUS,
+  formatDistance,
+  RADIUS_OPTIONS,
+  toBBox,
+  viewFromParams,
+  zoomForRadius,
+} from '../lib/map'
 import { statusPin, youAreHere } from '../lib/pins'
 import { reportsApi } from '../lib/reports'
 import { STATUS_LABELS, type Category, type MapResponse, type NearbyReport, type ReportStatus } from '../types'
@@ -74,6 +82,12 @@ export function MapPage() {
   const status = (params.get('status') ?? '') as ReportStatus | ''
   // "See on the map" links carry ?lat=&lng=&zoom=. We read them once, for the opening view.
   const [startView] = useState(() => viewFromParams(params))
+  // With no place in the address, the map opens fitted to where the reports are. We ask once, at the start, using
+  // the filters from the address, and never move the map again by ourselves (it would fight with the person).
+  const [firstFilters] = useState({ category, status })
+  const [opening, setOpening] = useState<
+    { state: 'loading' } | { state: 'ready'; fit: ReturnType<typeof boxToBounds> }
+  >(startView ? { state: 'ready', fit: null } : { state: 'loading' })
 
   const [categories, setCategories] = useState<Category[]>([])
   const [bbox, setBbox] = useState<string | null>(null)
@@ -101,6 +115,18 @@ export function MapPage() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    if (startView) return
+    let cancelled = false
+    reportsApi
+      .extent(firstFilters)
+      .then((result) => !cancelled && setOpening({ state: 'ready', fit: boxToBounds(result.bbox) }))
+      .catch(() => !cancelled && setOpening({ state: 'ready', fit: null })) // fall back to the default centre
+    return () => {
+      cancelled = true
+    }
+  }, [startView, firstFilters])
 
   // Pins for the visible box. The timer waits until panning stops, so a drag sends one request, not fifty.
   const markersKey = bbox ? `${bbox}|${category}|${status}` : null
@@ -271,34 +297,41 @@ export function MapPage() {
       <div className="relative flex flex-1 flex-col lg:flex-row">
         <div className="relative isolate min-h-[28rem] flex-1">
           <div className="absolute inset-0">
-            <MapBase
-              label="Map of reported problems"
-              latitude={startView?.latitude}
-              longitude={startView?.longitude}
-              zoom={startView?.zoom}
-            >
-              <ViewWatcher onChange={setBbox} />
-              {near && <NearLayer near={near} />}
-              {shownMarkers?.data?.results.map((m) => (
-                <Marker key={m.id} position={[m.latitude, m.longitude]} icon={statusPin(m.status)} title={m.title}>
-                  <Popup>
-                    <div className="min-w-44 space-y-1.5">
-                      <p className="font-display text-base font-bold leading-snug text-slate-900">{m.title}</p>
-                      <p className="flex items-center gap-2 text-sm text-slate-600">
-                        <StatusBadge status={m.status} />
-                        {categoryName.get(m.category) ?? m.category}
-                      </p>
-                      <Link
-                        to={`/reports/${m.id}`}
-                        className="inline-block text-sm font-semibold text-civic-600 underline"
-                      >
-                        View report
-                      </Link>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
-            </MapBase>
+            {opening.state === 'loading' ? (
+              <p role="status" className="grid size-full place-items-center bg-slate-100 text-sm text-slate-600">
+                Finding reports...
+              </p>
+            ) : (
+              <MapBase
+                label="Map of reported problems"
+                latitude={startView?.latitude}
+                longitude={startView?.longitude}
+                zoom={startView?.zoom}
+                fitBounds={opening.fit ?? undefined}
+              >
+                <ViewWatcher onChange={setBbox} />
+                {near && <NearLayer near={near} />}
+                {shownMarkers?.data?.results.map((m) => (
+                  <Marker key={m.id} position={[m.latitude, m.longitude]} icon={statusPin(m.status)} title={m.title}>
+                    <Popup>
+                      <div className="min-w-44 space-y-1.5">
+                        <p className="font-display text-base font-bold leading-snug text-slate-900">{m.title}</p>
+                        <p className="flex items-center gap-2 text-sm text-slate-600">
+                          <StatusBadge status={m.status} />
+                          {categoryName.get(m.category) ?? m.category}
+                        </p>
+                        <Link
+                          to={`/reports/${m.id}`}
+                          className="inline-block text-sm font-semibold text-civic-600 underline"
+                        >
+                          View report
+                        </Link>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+              </MapBase>
+            )}
           </div>
           {shownMarkers?.data?.truncated && (
             <p

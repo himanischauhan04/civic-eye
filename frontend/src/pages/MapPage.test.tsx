@@ -26,6 +26,7 @@ const pin = (overrides: Record<string, unknown> = {}) => ({
 })
 
 interface Options {
+  extent?: (url: string) => { status: number; body?: unknown }
   markers?: (url: string) => { status: number; body?: unknown }
   nearby?: (url: string) => { status: number; body?: unknown }
 }
@@ -34,6 +35,8 @@ function backend(options: Options = {}) {
   return mockFetch((url) => {
     if (url === '/api/auth/refresh/') return { status: 401 }
     if (url === '/api/categories/') return { status: 200, body: CATEGORIES }
+    if (url.startsWith('/api/reports/map/extent/'))
+      return (options.extent ?? (() => ({ status: 200, body: { count: 0, bbox: null } })))(url)
     if (url.startsWith('/api/reports/map/'))
       return (options.markers ?? (() => ({ status: 200, body: { count: 1, truncated: false, results: [pin()] } })))(url)
     if (url.startsWith('/api/reports/nearby/'))
@@ -44,7 +47,7 @@ function backend(options: Options = {}) {
 }
 
 const mapCalls = (calls: { url: string }[]) =>
-  calls.filter((c) => c.url.startsWith('/api/reports/map/')).map((c) => new URL(c.url, 'http://x').searchParams)
+  calls.filter((c) => c.url.startsWith('/api/reports/map/?')).map((c) => new URL(c.url, 'http://x').searchParams)
 const nearbyCalls = (calls: { url: string }[]) =>
   calls.filter((c) => c.url.startsWith('/api/reports/nearby/')).map((c) => new URL(c.url, 'http://x').searchParams)
 
@@ -181,6 +184,73 @@ describe('Map page', () => {
     renderApp('/map')
     const map = await screen.findByTestId('map')
     expect(map).toHaveAttribute('data-center', '15.4909,73.8278')
+  })
+
+  it('opens fitted to where the reports are', async () => {
+    const calls = backend({ extent: () => ({ status: 200, body: { count: 40, bbox: [77.5, 12.9, 77.7, 13.1] } }) })
+    renderApp('/map')
+    const map = await screen.findByTestId('map')
+    expect(map).toHaveAttribute('data-bounds', '[[12.9,77.5],[13.1,77.7]]') // Leaflet wants [[south,west],[north,east]]
+    expect(map).not.toHaveAttribute('data-center')
+    expect(await screen.findByText('1 report in this view')).toBeInTheDocument()
+    expect(calls.filter((c) => c.url.startsWith('/api/reports/map/extent/'))).toHaveLength(1)
+  })
+
+  it('asks where the reports are using the filters from the address', async () => {
+    const calls = backend()
+    renderApp('/map?category=garbage&status=RESOLVED')
+    await screen.findByTestId('map')
+    const url = calls.find((c) => c.url.startsWith('/api/reports/map/extent/'))!.url
+    const params = new URL(url, 'http://x').searchParams
+    expect(params.get('category')).toBe('garbage')
+    expect(params.get('status')).toBe('RESOLVED')
+  })
+
+  it('does not move the map by itself when the filters change later', async () => {
+    const calls = backend({ extent: () => ({ status: 200, body: { count: 1, bbox: [77.5, 12.9, 77.7, 13.1] } }) })
+    renderApp('/map')
+    const user = userEvent.setup()
+    await screen.findByText('1 report in this view')
+    await user.selectOptions(screen.getByLabelText('Category'), 'garbage')
+    await waitFor(() => expect(mapCalls(calls).at(-1)!.get('category')).toBe('garbage'))
+    expect(calls.filter((c) => c.url.startsWith('/api/reports/map/extent/'))).toHaveLength(1)
+  })
+
+  it('opens on Goa when there are no reports yet', async () => {
+    backend({ extent: () => ({ status: 200, body: { count: 0, bbox: null } }) })
+    renderApp('/map')
+    const map = await screen.findByTestId('map')
+    expect(map).toHaveAttribute('data-center', '15.4909,73.8278')
+    expect(map).not.toHaveAttribute('data-bounds')
+  })
+
+  it('opens on Goa when the answer makes no sense', async () => {
+    backend({ extent: () => ({ status: 200, body: { count: 1, bbox: [10, 10, 5, 5] } }) })
+    renderApp('/map')
+    expect(await screen.findByTestId('map')).toHaveAttribute('data-center', '15.4909,73.8278')
+  })
+
+  it('opens on Goa when the request fails', async () => {
+    backend({ extent: () => ({ status: 500 }) })
+    renderApp('/map')
+    expect(await screen.findByTestId('map')).toHaveAttribute('data-center', '15.4909,73.8278')
+  })
+
+  it('does not ask where the reports are when the address already has a place', async () => {
+    const calls = backend()
+    renderApp('/map?lat=15.5&lng=73.9&zoom=17')
+    await screen.findByTestId('map')
+    expect(calls.some((c) => c.url.startsWith('/api/reports/map/extent/'))).toBe(false)
+  })
+
+  it('shows a short message instead of a wrong map while it finds the reports', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    ) // nothing ever answers
+    renderApp('/map')
+    expect(await screen.findByText('Finding reports...')).toBeInTheDocument()
+    expect(screen.queryByTestId('map')).not.toBeInTheDocument()
   })
 
   it('says so when the pins cannot be loaded', async () => {

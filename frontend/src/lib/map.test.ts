@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDistance, toBBox, viewFromParams, zoomForRadius } from './map'
+import { boxToBounds, formatDistance, toBBox, viewFromParams, zoomForRadius } from './map'
 
 describe('toBBox', () => {
   it('writes west,south,east,north with longitude first', () => {
@@ -57,5 +57,22 @@ describe('viewFromParams', () => {
     expect(read('lat=abc&lng=73')).toBeNull()
     expect(read('lat=95&lng=73')).toBeNull()
     expect(read('lat=15&lng=200')).toBeNull()
+  })
+})
+
+describe('boxToBounds', () => {
+  it('swaps the server order into Leaflet order', () => {
+    expect(boxToBounds([73.8, 15.4, 73.9, 15.5])).toEqual([
+      [15.4, 73.8],
+      [15.5, 73.9],
+    ])
+  })
+  it('refuses boxes that make no sense', () => {
+    expect(boxToBounds(null)).toBeNull()
+    expect(boxToBounds([1, 2, 3])).toBeNull()
+    expect(boxToBounds([10, 10, 5, 20])).toBeNull() // west is not left of east
+    expect(boxToBounds([1, 20, 5, 10])).toBeNull()
+    expect(boxToBounds([1, 2, NaN, 4])).toBeNull()
+    expect(boxToBounds([-200, 0, 10, 10])).toBeNull()
   })
 })
