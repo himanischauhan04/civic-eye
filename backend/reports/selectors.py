@@ -1,5 +1,8 @@
 """Read-side queries. Everything that decides WHICH reports a person may see lives here."""
 
+from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.geos import Point, Polygon
+from django.contrib.gis.measure import D
 from django.db.models import Prefetch, Q
 
 from .models import Report, ReportImage, Status, StatusHistory
@@ -11,15 +14,43 @@ def base_queryset():
     )
 
 
-def visible_reports(user):
-    """PENDING reports are public. REJECTED ones are visible only to their owner and moderators."""
-    queryset = base_queryset()
+def visibility_filter(user):
+    """The ONE place that decides which reports a person may see.
+    PENDING reports are public. REJECTED ones are visible only to their owner and moderators."""
     if user.is_authenticated and user.is_moderator:
-        return queryset
+        return Q()  # no restriction
     condition = ~Q(status=Status.REJECTED)
     if user.is_authenticated:
         condition |= Q(reporter=user)
-    return queryset.filter(condition)
+    return condition
+
+
+def visible_reports(user):
+    return base_queryset().filter(visibility_filter(user))
+
+
+def map_markers(user, bbox):
+    """Light rows for the map: no photos, no history. bbox = (min_lng, min_lat, max_lng, max_lat)."""
+    area = Polygon.from_bbox(bbox)
+    area.srid = 4326
+    return (
+        Report.objects.filter(visibility_filter(user))
+        .filter(location__intersects=area)
+        .select_related("category")
+        .only("id", "title", "status", "location", "created_at", "category__slug")
+        .order_by("-created_at", "-id")
+    )
+
+
+def reports_near(user, latitude, longitude, radius_m):
+    """Reports within radius_m metres of a point, nearest first. Distances are real metres (geography)."""
+    origin = Point(longitude, latitude, srid=4326)  # longitude first
+    return (
+        visible_reports(user)
+        .filter(location__dwithin=(origin, D(m=radius_m)))
+        .annotate(distance=Distance("location", origin))
+        .order_by("distance", "-created_at", "-id")
+    )
 
 
 def with_history(queryset):

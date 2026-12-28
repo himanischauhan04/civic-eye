@@ -10,8 +10,8 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 | 1 | Design documents | Done (2026-12-27) |
 | 2 | Docker, PostGIS, Django running, custom User model | Done (2026-12-27) |
 | 3 | Authentication and the React shell | 3a backend in review, 3b not started |
-| 4 | Categories and reports with photos | 4a done, 4b in review |
-| 5 | Map and nearby search | Not started |
+| 4 | Categories and reports with photos | Done (2026-12-27) |
+| 5 | Map and nearby search | 5a backend in review, 5b not started |
 | 6 | Moderation and admin dashboard | Not started |
 | 7 | MVP deployment | Not started |
 | 8 | Verification, comments, follow | Not started |
@@ -67,3 +67,12 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Code style: `src/` was formatted once with Prettier (no semicolons, single quotes, width 120). That touched earlier files too, without changing behaviour.
 - Not tested: Windows-specific behaviour; geolocation on a real phone or laptop (the test used a simulated position).
 - Planned for Step 5: replace the typed coordinates with a click-on-the-map picker (Leaflet), and add the map view of reports.
+
+### 2026-12-28: Step 4 verified, Step 5a
+- Step 4 verified by the developer on Windows (106 backend and 57 frontend tests pass) and committed.
+- Plan approved: map page with pins, click-to-pin picker (no typed coordinates), "near me" search, OpenStreetMap tiles for now, default centre Goa. Extras scheduled: Step 5.5 add/remove photos on a pending report; Step 8 votes, comments and proof photos (after moderation in Step 6 and the MVP deployment in Step 7).
+- Step 5a: `GET /api/reports/map/` (bounding box, at most 500 light markers, `truncated` flag) and `GET /api/reports/nearby/` (radius in metres, nearest first, paginated, `distance_m`). Both use the same visibility rules as the list, now kept in one function (`visibility_filter`).
+- Both are PostGIS queries on the `geography` column (`ST_Intersects` and `ST_DWithin`), and tests confirm the GiST spatial index exists and that the planner can use it for both queries.
+- A test found that the new actions were not public yet (401): fixed. Another test corrected my own expectation: PostGIS measures on the spheroid, so near the equator 0.009 degrees of latitude is 995 m, not 1001 m.
+- Tested outside Docker (PostgreSQL 16 / PostGIS 3.4): 149 tests pass (106 earlier + 43 new), `ruff` clean, no missing migrations, and a `curl` run against a running server returned the expected markers and distances.
+- Known limitation: the box edges are great-circle arcs (geography), not straight lines on the map. At city zoom this is invisible; at world zoom a marker very near the box edge might appear or not. Acceptable.

@@ -116,6 +116,7 @@ REST_FRAMEWORK = {
         "anon": "100/min",
         "auth": "10/min",  # register and login: slows password guessing
         "refresh": "60/min",
+        "map": "300/min",  # map panning is chatty
     },
 }
 

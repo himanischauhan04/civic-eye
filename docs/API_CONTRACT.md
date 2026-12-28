@@ -139,7 +139,13 @@ List filters: `category=<slug>`, `status=<STATUS>` (an unknown value returns 400
 | GET | `/api/reports/map/` | P | Lightweight markers. Params: `bbox=minLng,minLat,maxLng,maxLat` (required), `category`, `status`. Returns `{ "count": n, "truncated": false, "results": [ { "id", "title", "latitude", "longitude", "category": "pothole", "status": "PENDING" } ] }`. At most 500 results. If more exist, `truncated` is true and the frontend asks the user to zoom in. |
 | GET | `/api/reports/nearby/` | P | Params: `lat`, `lng` (required), `radius` in metres (default 1000, maximum 20000), plus `category` and `status`. Same objects as the list, with an extra `distance_m`, sorted by distance, paginated. |
 
-Errors: missing or invalid coordinates and a radius over the maximum return 400.
+Rules:
+- `bbox` must be four numbers in this order: west (min longitude), south (min latitude), east (max longitude), north (max latitude). Longitudes -180 to 180, latitudes -90 to 90, and min must be smaller than max. A box that crosses the 180th meridian is not supported (the frontend clamps to -180..180).
+- Both endpoints apply the same visibility rules as the list (`REJECTED` reports only for the owner and moderators) and accept `category` and `status` (an unknown value returns 400).
+- `radius` is in metres, 1 to 20000 (default 1000). Distances are measured on the WGS84 spheroid, so 0.009 degrees of latitude near the equator is about 995 m.
+- `distance_m` is a whole number of metres.
+- Missing, non-numeric, infinite or out-of-range parameters return 400 with the parameter name as the key.
+- Map and nearby requests have their own higher rate limit (300 per minute per IP for anonymous visitors) because panning a map sends many requests.
 
 ### Status workflow (Step 6)
 

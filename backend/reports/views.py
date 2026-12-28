@@ -1,21 +1,27 @@
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, mixins, status, viewsets
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from . import policies, selectors, services
-from .filters import ReportFilter
+from .filters import MapFilter, ReportFilter
 from .models import Category
 from .serializers import (
+    BBoxQuerySerializer,
     CategorySerializer,
+    MapMarkerSerializer,
+    NearbyQuerySerializer,
+    NearbyReportSerializer,
     ReportCreateSerializer,
     ReportDetailSerializer,
     ReportListSerializer,
     ReportUpdateSerializer,
 )
+from .throttles import MapRateThrottle
 
 
 class CategoryListView(generics.ListAPIView):
@@ -41,8 +47,16 @@ class ReportViewSet(
     ordering = ["-created_at", "-id"]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]  # no PUT
 
+    MAP_ACTIONS = ("map_markers", "nearby")
+    MAX_MAP_MARKERS = 500
+
+    def get_throttles(self):
+        if self.action in self.MAP_ACTIONS:
+            return [MapRateThrottle()]  # panning a map sends many requests, so a higher limit than other reads
+        return super().get_throttles()
+
     def get_permissions(self):
-        if self.action in ("list", "retrieve"):
+        if self.action in ("list", "retrieve", *self.MAP_ACTIONS):
             return [AllowAny()]
         return [IsAuthenticated()]
 
@@ -80,6 +94,36 @@ class ReportViewSet(
             )
         services.delete_report(report)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _filtered(self, queryset):
+        """Applies ?category= and ?status= and turns bad values into a 400."""
+        filterset = MapFilter(self.request.query_params, queryset=queryset, request=self.request)
+        if not filterset.is_valid():
+            raise ValidationError(filterset.errors)
+        return filterset.qs
+
+    @action(detail=False, methods=["get"], url_path="map", filter_backends=[])
+    def map_markers(self, request):
+        """Light markers for the part of the map the user is looking at."""
+        query = BBoxQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        markers = self._filtered(selectors.map_markers(request.user, query.validated_data["bbox"]))
+        rows = list(markers[: self.MAX_MAP_MARKERS + 1])  # one extra row tells us there are more
+        truncated = len(rows) > self.MAX_MAP_MARKERS
+        rows = rows[: self.MAX_MAP_MARKERS]
+        data = MapMarkerSerializer(rows, many=True).data
+        return Response({"count": len(rows), "truncated": truncated, "results": data})
+
+    @action(detail=False, methods=["get"], url_path="nearby", filter_backends=[])
+    def nearby(self, request):
+        """Reports within a radius (metres) of a point, nearest first."""
+        query = NearbyQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        params = query.validated_data
+        queryset = self._filtered(selectors.reports_near(request.user, params["lat"], params["lng"], params["radius"]))
+        page = self.paginate_queryset(queryset)
+        serializer = NearbyReportSerializer(page, many=True, context=self.get_serializer_context())
+        return self.get_paginated_response(serializer.data)
 
     def _detail(self, pk):
         """Re-read the report with all its related rows, so the response matches GET /reports/{id}/."""

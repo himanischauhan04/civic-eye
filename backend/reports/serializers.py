@@ -155,3 +155,59 @@ class ReportUpdateSerializer(serializers.Serializer):
                 if not attrs[name]:
                     raise serializers.ValidationError({name: ["This field may not be blank."]})
         return attrs
+
+
+class MapMarkerSerializer(serializers.ModelSerializer):
+    latitude = serializers.SerializerMethodField()
+    longitude = serializers.SerializerMethodField()
+    category = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+
+    class Meta:
+        model = Report
+        fields = ["id", "title", "latitude", "longitude", "category", "status"]
+
+    def get_latitude(self, report):
+        return report.latitude
+
+    def get_longitude(self, report):
+        return report.longitude
+
+
+class NearbyReportSerializer(ReportListSerializer):
+    distance_m = serializers.SerializerMethodField()
+
+    class Meta(ReportListSerializer.Meta):
+        fields = [*ReportListSerializer.Meta.fields, "distance_m"]
+
+    def get_distance_m(self, report):
+        return round(report.distance.m)
+
+
+class BBoxQuerySerializer(serializers.Serializer):
+    bbox = serializers.CharField()
+
+    def validate_bbox(self, value):
+        try:
+            numbers = [float(part) for part in value.split(",")]
+        except ValueError:
+            numbers = []
+        if len(numbers) != 4 or not all(math.isfinite(n) for n in numbers):
+            raise serializers.ValidationError("Use bbox=minLng,minLat,maxLng,maxLat (four numbers).")
+        min_lng, min_lat, max_lng, max_lat = numbers
+        if not (-180 <= min_lng <= 180 and -180 <= max_lng <= 180):
+            raise serializers.ValidationError("Longitudes must be between -180 and 180.")
+        if not (-90 <= min_lat <= 90 and -90 <= max_lat <= 90):
+            raise serializers.ValidationError("Latitudes must be between -90 and 90.")
+        if min_lng >= max_lng or min_lat >= max_lat:
+            raise serializers.ValidationError("The minimum must be smaller than the maximum.")
+        return (min_lng, min_lat, max_lng, max_lat)
+
+
+class NearbyQuerySerializer(serializers.Serializer):
+    MAX_RADIUS_M = 20000
+
+    lat = serializers.FloatField(min_value=-90, max_value=90, validators=[_finite])
+    lng = serializers.FloatField(min_value=-180, max_value=180, validators=[_finite])
+    radius = serializers.FloatField(
+        required=False, default=1000, min_value=1, max_value=MAX_RADIUS_M, validators=[_finite]
+    )

@@ -20,3 +20,14 @@ class ReportFilter(django_filters.FilterSet):
         if not user.is_authenticated:
             raise NotAuthenticated()
         return queryset.filter(reporter=user)
+
+
+class MapFilter(django_filters.FilterSet):
+    """The map and "near me" endpoints only filter by category and status."""
+
+    category = django_filters.CharFilter(field_name="category__slug")
+    status = django_filters.ChoiceFilter(choices=Status.choices)
+
+    class Meta:
+        model = Report
+        fields = ["category", "status"]
