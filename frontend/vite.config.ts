@@ -11,6 +11,7 @@ export default defineConfig({
     // so the browser sees ONE origin and the refresh cookie works without any CORS tricks.
     proxy: {
       '/api': 'http://localhost:8000',
+      '/media': 'http://localhost:8000', // uploaded report photos
     },
   },
   test: {

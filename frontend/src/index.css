@@ -1,6 +1,6 @@
-@import "@fontsource-variable/figtree";
-@import "@fontsource-variable/bricolage-grotesque";
-@import "tailwindcss";
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
+@import 'tailwindcss';
 
 @theme {
   /* Night-time city navy, from darkest (page) to lightest (borders, hover) */
@@ -25,8 +25,8 @@
   --color-brand-600: #1d5fd1;
   --color-brand-700: #1749a3;
 
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 body {

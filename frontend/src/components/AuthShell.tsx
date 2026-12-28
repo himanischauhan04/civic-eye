@@ -14,8 +14,8 @@ export function AuthShell({
   children: ReactNode
 }) {
   return (
-    <Backdrop className="min-h-[calc(100dvh-4.0625rem)]">
-      <div className="flex min-h-[calc(100dvh-4.0625rem)] items-center justify-center px-4 py-10">
+    <Backdrop className="flex flex-1 flex-col">
+      <div className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-md rounded-2xl border border-white/10 bg-ink-900/65 p-6 shadow-2xl shadow-black/50 backdrop-blur-xl sm:p-8">
           <h1 className="font-display text-3xl font-bold">{title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-slate-300">{subtitle}</p>

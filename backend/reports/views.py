@@ -1,0 +1,87 @@
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import generics, mixins, status, viewsets
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.filters import OrderingFilter, SearchFilter
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+
+from . import policies, selectors, services
+from .filters import ReportFilter
+from .models import Category
+from .serializers import (
+    CategorySerializer,
+    ReportCreateSerializer,
+    ReportDetailSerializer,
+    ReportListSerializer,
+    ReportUpdateSerializer,
+)
+
+
+class CategoryListView(generics.ListAPIView):
+    serializer_class = CategorySerializer
+    permission_classes = [AllowAny]
+    pagination_class = None  # a short fixed list
+    queryset = Category.objects.filter(is_active=True)
+
+
+class ReportViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_class = ReportFilter
+    search_fields = ["title", "description"]
+    ordering_fields = ["created_at"]
+    ordering = ["-created_at", "-id"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]  # no PUT
+
+    def get_permissions(self):
+        if self.action in ("list", "retrieve"):
+            return [AllowAny()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        queryset = selectors.visible_reports(self.request.user)
+        if self.action != "list":
+            queryset = selectors.with_history(queryset)
+        return queryset
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return ReportListSerializer
+        return ReportDetailSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = ReportCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        report = services.create_report(user=request.user, **serializer.validated_data)
+        return Response(self._detail(report.pk), status=status.HTTP_201_CREATED)
+
+    def partial_update(self, request, *args, **kwargs):
+        report = self.get_object()  # 404 if this user may not even see it
+        if not policies.can_edit(report, request.user):
+            raise PermissionDenied("You cannot edit this report. Only the reporter can, and only while it is pending.")
+        serializer = ReportUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.update_report(report, **serializer.validated_data)
+        return Response(self._detail(report.pk))
+
+    def destroy(self, request, *args, **kwargs):
+        report = self.get_object()
+        if not policies.can_delete(report, request.user):
+            raise PermissionDenied(
+                "You cannot delete this report. Only the reporter can, and only while it is pending."
+            )
+        services.delete_report(report)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _detail(self, pk):
+        """Re-read the report with all its related rows, so the response matches GET /reports/{id}/."""
+        report = selectors.with_history(selectors.visible_reports(self.request.user)).get(pk=pk)
+        return ReportDetailSerializer(report, context=self.get_serializer_context()).data

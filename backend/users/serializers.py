@@ -57,3 +57,11 @@ class RegisterSerializer(serializers.ModelSerializer):
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+
+class PublicUserSerializer(serializers.ModelSerializer):
+    """What other people may see about a user. Never contains the email address."""
+
+    class Meta:
+        model = User
+        fields = ["id", "display_name"]

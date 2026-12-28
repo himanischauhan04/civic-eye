@@ -1,4 +1,14 @@
-import { Camera, CircleCheck, Construction, Droplets, Lightbulb, Trash2, Users, Waves, type LucideIcon } from 'lucide-react'
+import {
+  Camera,
+  CircleCheck,
+  Construction,
+  Droplets,
+  Lightbulb,
+  Trash2,
+  Users,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { Backdrop } from '../components/Backdrop'
@@ -14,14 +24,18 @@ const CATEGORIES: { label: string; Icon: LucideIcon }[] = [
 const STEPS: { title: string; text: string; Icon: LucideIcon }[] = [
   { title: 'Report it', text: 'Add a photo and a pin. It goes on the public map.', Icon: Camera },
   { title: 'Neighbours confirm it', text: 'Residents say whether it is still there or already fixed.', Icon: Users },
-  { title: 'Follow it to resolved', text: 'Moderators update the status, and the history stays visible.', Icon: CircleCheck },
+  {
+    title: 'Follow it to resolved',
+    text: 'Moderators update the status, and the history stays visible.',
+    Icon: CircleCheck,
+  },
 ]
 
 export function Home() {
   const { user } = useAuth()
   return (
     // One screen on desktop: navbar (4rem) + this block = 100% of the window height.
-    <Backdrop className="flex min-h-[calc(100dvh-4.0625rem)] flex-col">
+    <Backdrop className="flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-12 sm:px-6">
         <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight tracking-[-0.01em] text-white sm:text-5xl">
           See a problem on your street? Put it on the map.
@@ -32,10 +46,25 @@ export function Home() {
         </p>
 
         {user ? (
-          <p className="mt-7 max-w-xl rounded-xl border border-white/15 bg-white/10 p-4 text-slate-100 backdrop-blur">
-            Welcome back, <strong className="text-white">{user.display_name}</strong>. Reporting arrives in the next
-            build step.
-          </p>
+          <div className="mt-7 max-w-xl rounded-xl border border-white/15 bg-white/10 p-4 text-slate-100 backdrop-blur">
+            <p>
+              Welcome back, <strong className="text-white">{user.display_name}</strong>.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Link
+                to="/reports/new"
+                className="rounded-lg bg-leaf-400 px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-leaf-300"
+              >
+                Report a problem
+              </Link>
+              <Link
+                to="/reports"
+                className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+              >
+                Browse reports
+              </Link>
+            </div>
+          </div>
         ) : (
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link

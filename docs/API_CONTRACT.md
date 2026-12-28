@@ -123,12 +123,14 @@ Rate limits: register and login 10 per minute per IP; refresh and logout 60 per 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/reports/` | P | Paginated list. Filters below. |
-| POST | `/api/reports/` | U | `multipart/form-data`: `title`, `description`, `category` (slug), `latitude`, `longitude`, `address` (optional), `images` (1 to 5 files). Returns 201 with the detail object. |
+| POST | `/api/reports/` | U | `multipart/form-data`: `title` (max 120), `description` (10 to 2000 characters), `category` (slug of an active category), `latitude` (-90 to 90), `longitude` (-180 to 180), `address` (optional, max 255), `images` (1 to 5 files, repeat the `images` field once per file). Returns 201 with the detail object. At most 10 new reports per user per 24 hours, otherwise 429 with a `Retry-After` header. |
 | GET | `/api/reports/{id}/` | P | Detail. REJECTED reports are visible only to the owner and moderators. |
-| PATCH | `/api/reports/{id}/` | O | Text fields only: `title`, `description`, `category`, `address`. Only while PENDING. |
+| PATCH | `/api/reports/{id}/` | O | JSON. Text fields only: `title`, `description`, `category` (slug), `address`. Only while PENDING (otherwise 403). Any other field (`status`, `latitude`, `longitude`, `images`, ...) returns 400 with `"This field cannot be edited."`. |
 | DELETE | `/api/reports/{id}/` | O | Only while PENDING. Returns 204. |
 
-List filters: `category=<slug>`, `status=<STATUS>`, `search=<text>` (title and description), `ordering=-created_at` (default) or `created_at`, `mine=true` (U), `following=true` (U, post-MVP).
+List filters: `category=<slug>`, `status=<STATUS>` (an unknown value returns 400), `search=<text>` (title and description), `ordering=-created_at` (default) or `created_at`, `mine=true` (U; 401 when not logged in), `following=true` (U, post-MVP).
+
+**Photos.** JPEG, PNG or WebP only, judged by the file's real content (not its name or declared type). At most 5 MB each. Each photo is re-encoded by the server: EXIF data (including GPS position) is removed, the image is rotated upright, resized so the longest side is at most 2560 px, and stored under a random file name. `images[].url` and `thumbnail` are absolute URLs; `thumbnail` is the first photo (`position` 0). Image validation errors are returned under `images` as a list of messages.
 
 ### Map and nearby (Step 5)
 

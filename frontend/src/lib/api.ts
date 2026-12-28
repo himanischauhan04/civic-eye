@@ -15,7 +15,8 @@ export class ApiError extends Error {
   data: unknown
 
   constructor(status: number, data: unknown) {
-    const detail = typeof data === 'object' && data !== null && 'detail' in data ? (data as { detail: unknown }).detail : null
+    const detail =
+      typeof data === 'object' && data !== null && 'detail' in data ? (data as { detail: unknown }).detail : null
     super(detail ? String(detail) : `HTTP ${status}`)
     this.status = status
     this.data = data
@@ -90,13 +91,15 @@ interface RequestOptions {
 async function request<T>(path: string, options: RequestOptions = {}, isRetry = false): Promise<T> {
   const { method = 'GET', body, auth = true } = options
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // FormData (file uploads) is sent as it is: the browser adds the right multipart Content-Type itself.
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`
 
   const response = await fetch(path, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   })
 
   if (response.status === 401 && auth && !isRetry) {
@@ -121,6 +124,7 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body }),
+  delete: <T = void>(path: string) => request<T>(path, { method: 'DELETE' }),
 }
 
 export const authApi = {

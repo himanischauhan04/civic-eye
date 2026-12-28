@@ -40,11 +40,7 @@ describe('api client', () => {
   })
 
   it('sends the CSRF header on refresh', async () => {
-    const calls = mockFetch([
-      { status: 401 },
-      { status: 200, body: { access: 'tok-2' } },
-      { status: 200, body: USER },
-    ])
+    const calls = mockFetch([{ status: 401 }, { status: 200, body: { access: 'tok-2' } }, { status: 200, body: USER }])
     await api.get('/api/auth/me/')
     expect(headersOf(calls[1])['X-CSRFToken']).toBe('test-csrf')
   })
@@ -105,6 +101,30 @@ describe('api client', () => {
     await authApi.logout()
     expect(calls.map((c) => c.url)).toEqual(['/api/auth/csrf/', '/api/auth/logout/'])
     expect(headersOf(calls[1])['X-CSRFToken']).toBe('fresh')
+  })
+})
+
+describe('api client: uploads and deletes', () => {
+  it('sends FormData as it is, without a JSON content type', async () => {
+    const calls = mockFetch([{ status: 201, body: { id: 5 } }])
+    const form = new FormData()
+    form.append('title', 'x')
+    await api.post('/api/reports/', form)
+    expect(calls[0].init?.body).toBe(form)
+    expect(headersOf(calls[0])['Content-Type']).toBeUndefined()
+  })
+
+  it('still sends plain objects as JSON', async () => {
+    const calls = mockFetch([{ status: 200, body: {} }])
+    await api.patch('/api/reports/5/', { title: 'x' })
+    expect(headersOf(calls[0])['Content-Type']).toBe('application/json')
+    expect(calls[0].init?.body).toBe('{"title":"x"}')
+  })
+
+  it('delete returns nothing on 204', async () => {
+    const calls = mockFetch([{ status: 204 }])
+    expect(await api.delete('/api/reports/5/')).toBeUndefined()
+    expect(calls[0].init?.method).toBe('DELETE')
   })
 })
 

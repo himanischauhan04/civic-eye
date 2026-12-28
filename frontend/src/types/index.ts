@@ -21,3 +21,77 @@ export const ROLE_RANK: Record<Role, number> = { citizen: 0, moderator: 1, admin
 export function hasRole(user: User | null, minimum: Role): boolean {
   return user !== null && ROLE_RANK[user.role] >= ROLE_RANK[minimum]
 }
+
+// ---- Reports (docs/API_CONTRACT.md, section 4) ----
+
+export type ReportStatus = 'PENDING' | 'UNDER_REVIEW' | 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED'
+
+export const STATUS_LABELS: Record<ReportStatus, string> = {
+  PENDING: 'Pending',
+  UNDER_REVIEW: 'Under review',
+  ACKNOWLEDGED: 'Acknowledged',
+  IN_PROGRESS: 'In progress',
+  RESOLVED: 'Resolved',
+  REJECTED: 'Rejected',
+}
+
+export interface Category {
+  id: number
+  name: string
+  slug: string
+  icon: string
+}
+
+export interface PublicUser {
+  id: number
+  display_name: string
+}
+
+export interface ReportSummary {
+  id: number
+  title: string
+  category: Category
+  status: ReportStatus
+  latitude: number
+  longitude: number
+  address: string
+  thumbnail: string | null
+  reporter: PublicUser
+  created_at: string
+}
+
+export interface ReportImage {
+  id: number
+  url: string
+  position: number
+}
+
+export interface HistoryItem {
+  old_status: ReportStatus | ''
+  new_status: ReportStatus
+  changed_by: PublicUser | null
+  note: string
+  changed_at: string
+}
+
+export interface ReportPermissions {
+  can_edit: boolean
+  can_delete: boolean
+  can_change_status: boolean
+}
+
+export interface ReportDetail extends ReportSummary {
+  description: string
+  images: ReportImage[]
+  updated_at: string
+  resolved_at: string | null
+  history: HistoryItem[]
+  permissions: ReportPermissions
+}
+
+export interface Paginated<T> {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}

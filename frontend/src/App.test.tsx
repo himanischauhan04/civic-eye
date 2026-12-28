@@ -53,10 +53,7 @@ describe('App', () => {
 
   it('shows field errors from the server on the register form', async () => {
     window.history.pushState({}, '', '/register')
-    mockFetch([
-      { status: 401 },
-      { status: 400, body: { email: ['A user with this email already exists.'] } },
-    ])
+    mockFetch([{ status: 401 }, { status: 400, body: { email: ['A user with this email already exists.'] } }])
     render(<App />)
     const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Email'), 'asha@example.com')

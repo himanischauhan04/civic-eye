@@ -9,8 +9,8 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 | 0 | Laptop setup, repository created | Done (2026-12-27) |
 | 1 | Design documents | Done (2026-12-27) |
 | 2 | Docker, PostGIS, Django running, custom User model | Done (2026-12-27) |
-| 3 | Authentication and the React shell | 3a done, 3b in review |
-| 4 | Categories and reports with photos | Not started |
+| 3 | Authentication and the React shell | 3a backend in review, 3b not started |
+| 4 | Categories and reports with photos | 4a done, 4b in review |
 | 5 | Map and nearby search | Not started |
 | 6 | Moderation and admin dashboard | Not started |
 | 7 | MVP deployment | Not started |
@@ -47,10 +47,23 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Known limitation: registering with an existing email reveals that the email is registered (account enumeration). Accepted for the MVP; revisit in Step 12.
 - Known limitation: throttling uses the client IP; behind a proxy this needs a proxy setting. To be handled in Step 7 (deployment).
 
-### 2026-12-27: Step 3a verified, Step 3b
-- Step 3a verified by the developer on Windows: 37 backend tests pass, admin works. Committed as f12d112.
-- Step 3b: Vite + React 19 + TypeScript + Tailwind 4 app in `frontend/`: API client with silent refresh, `AuthProvider`, protected and role routes, Login, Register, Account (edit display name), Home, Not found.
-- Design choices: access token only in memory; one shared refresh call for simultaneous 401s (refresh tokens rotate, so parallel refreshes would invalidate each other); React StrictMode double-start does not cause a second refresh.
-- Tested outside Docker: 25 Vitest tests, `tsc` build and `oxlint` clean. A headless Chromium run against the real Django + PostGIS backend through the Vite proxy passed: register, cookie flags (HttpOnly, path /api/auth/, SameSite=Lax), nothing in localStorage, reload keeps the login with exactly one refresh call, profile edit, logout survives reload, wrong-password message, login returns to the wanted page, duplicate email rejected.
-- Not tested: Windows-specific behaviour; the browser console shows one expected 401 on `/api/auth/refresh/` on every anonymous visit (the app asks "am I logged in?" and the server says no).
-- Removed from the dependency list for now: Leaflet, React-Leaflet, Recharts. They return in Steps 5 and 10.
+### 2026-12-27: Step 3 verified, Step 4a
+- Step 3b and the redesign verified by the developer on Windows and committed as b7a46fd. Step 3 is done.
+- Step 4a: new `reports` app with Category, Report, ReportImage and StatusHistory; seven categories created by a data migration; endpoints `GET /api/categories/`, `GET/POST /api/reports/`, `GET/PATCH/DELETE /api/reports/{id}/`.
+- Server-side rules: 1 to 5 photos checked by content and re-encoded (EXIF removed, random file names, resized); coordinates range-checked (NaN and infinity refused); 10 reports per user per day; REJECTED reports hidden from everyone except the owner and moderators (404, not 403); only the owner can edit or delete, only while PENDING; PATCH accepts text fields only; the first StatusHistory row is written with the report.
+- The list query does not grow with the number of reports (a test compares query counts with 3 and 23 reports).
+- Django admin: categories are editable; reports show status as read-only on purpose, because a status change must also write a history row (Step 6).
+- Tested outside Docker (PostgreSQL 16 / PostGIS 3.4): 106 tests pass (37 earlier + 69 new), `ruff` clean, no missing migrations, migrations apply and reverse cleanly, and a `curl` run created a report with a photo and fetched the photo back.
+- Known limitation: the daily limit counts existing rows, so deleting a pending report frees a slot. Acceptable for the MVP.
+- Known limitation: the thumbnail is the first full-size photo (max 2560 px). Real thumbnails can be generated later with the cloud storage in Step 7.
+- Photos are stored in `backend/media/` in development (git-ignored). Cloud storage comes in Step 7.
+
+### 2026-12-27: Step 4a verified, Step 4b
+- Step 4a verified by the developer on Windows: 106 backend tests pass, categories and admin work.
+- Step 4b: new pages `/reports` (list with search, category, status, sort and pagination kept in the address), `/reports/:id` (photo gallery, details, history, edit and delete shown only when the server's `permissions` allow), `/reports/new` (form with up to 5 photo previews, browser geolocation or typed coordinates, address optional), `/my-reports`.
+- The navbar now has Reports, My reports and Report a problem; on phones those links wrap onto a second row. Home and the auth pages use `flex-1` instead of a fixed height, so they fill the window whatever the navbar height.
+- `api.ts` now sends `FormData` unchanged (no JSON content type) and has `delete`. Vite also proxies `/media`.
+- Tested outside Docker: 57 Vitest tests (25 earlier + 32 new), `tsc`, `oxlint` and build clean. A headless Chromium run against the real Django + PostGIS backend passed: register, create reports with geolocation and photos, photos load through the proxy, list/search/filter/Back button, edit, a second user cannot edit or delete, anonymous users are sent to log in, unknown id shows "not found", delete.
+- Code style: `src/` was formatted once with Prettier (no semicolons, single quotes, width 120). That touched earlier files too, without changing behaviour.
+- Not tested: Windows-specific behaviour; geolocation on a real phone or laptop (the test used a simulated position).
+- Planned for Step 5: replace the typed coordinates with a click-on-the-map picker (Leaflet), and add the map view of reports.

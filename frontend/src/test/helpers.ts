@@ -30,3 +30,52 @@ export const USER = {
   role: 'citizen' as const,
   date_joined: '2026-12-27T09:30:00Z',
 }
+
+export const CATEGORIES = [
+  { id: 1, name: 'Pothole', slug: 'pothole', icon: 'construction' },
+  { id: 2, name: 'Garbage', slug: 'garbage', icon: 'trash-2' },
+]
+
+export function summary(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 12,
+    title: 'Pothole near college gate',
+    category: CATEGORIES[0],
+    status: 'PENDING',
+    latitude: 15.4909,
+    longitude: 73.8278,
+    address: 'NIT Goa Road',
+    thumbnail: 'http://localhost/media/a.jpg',
+    reporter: { id: 1, display_name: 'Asha' },
+    created_at: '2026-12-27T09:30:00Z',
+    ...overrides,
+  }
+}
+
+export function detail(overrides: Record<string, unknown> = {}) {
+  return {
+    ...summary(),
+    description: 'A deep pothole that damages two-wheelers.',
+    images: [
+      { id: 1, url: 'http://localhost/media/a.jpg', position: 0 },
+      { id: 2, url: 'http://localhost/media/b.jpg', position: 1 },
+    ],
+    updated_at: '2026-12-27T09:30:00Z',
+    resolved_at: null,
+    history: [
+      {
+        old_status: '',
+        new_status: 'PENDING',
+        changed_by: { id: 1, display_name: 'Asha' },
+        note: '',
+        changed_at: '2026-12-27T09:30:00Z',
+      },
+    ],
+    permissions: { can_edit: false, can_delete: false, can_change_status: false },
+    ...overrides,
+  }
+}
+
+export function page(results: unknown[], count = results.length) {
+  return { count, next: null, previous: null, results }
+}

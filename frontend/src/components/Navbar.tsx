@@ -22,15 +22,36 @@ export function Navbar() {
       className="sticky top-0 z-30 border-b border-white/10 bg-[#07121f] text-white"
       style={{ backgroundColor: '#07121f', color: '#ffffff' }}
     >
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6" aria-label="Main">
-        <Link to="/" className="flex items-center gap-2.5 rounded-md">
+      <nav
+        className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6"
+        aria-label="Main"
+      >
+        <Link to="/" className="flex h-16 items-center gap-2.5 rounded-md">
           <span className="grid size-8 place-items-center rounded-lg bg-leaf-400 text-ink-950">
             <Eye aria-hidden="true" size={19} strokeWidth={2.4} />
           </span>
           <span className="font-display text-xl font-bold">CivicEye</span>
         </Link>
 
-        <div className="flex items-center gap-1.5 sm:gap-3">
+        {/* On phones this group wraps onto its own row under the logo; on larger screens it sits in the middle. */}
+        <div className="order-last flex w-full items-center gap-1 pb-2 md:order-none md:w-auto md:flex-1 md:px-4 md:pb-0">
+          <NavLink to="/reports" end className={linkClass}>
+            Reports
+          </NavLink>
+          {user && (
+            <NavLink to="/my-reports" className={linkClass}>
+              My reports
+            </NavLink>
+          )}
+          <Link
+            to="/reports/new"
+            className="ml-auto rounded-lg border border-leaf-400/60 px-3 py-1.5 text-sm font-semibold text-leaf-300 transition-colors hover:bg-leaf-400 hover:text-ink-950 md:ml-3"
+          >
+            Report a problem
+          </Link>
+        </div>
+
+        <div className="flex h-16 items-center gap-1.5 sm:gap-3">
           {loading ? null : user ? (
             <>
               <NavLink to="/account" className={(s) => `${linkClass(s)} flex items-center gap-2`}>
@@ -40,7 +61,7 @@ export function Navbar() {
                 >
                   {user.display_name.charAt(0).toUpperCase()}
                 </span>
-                <span className="max-w-28 truncate sm:max-w-48">{user.display_name}</span>
+                <span className="max-w-24 truncate sm:max-w-48">{user.display_name}</span>
               </NavLink>
               <button
                 type="button"
