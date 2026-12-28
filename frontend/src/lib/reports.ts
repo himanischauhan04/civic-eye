@@ -1,4 +1,12 @@
-import type { Category, Paginated, ReportDetail, ReportStatus, ReportSummary } from '../types'
+import type {
+  Category,
+  MapResponse,
+  NearbyReport,
+  Paginated,
+  ReportDetail,
+  ReportStatus,
+  ReportSummary,
+} from '../types'
 import { api } from './api'
 
 export interface ReportQuery {
@@ -23,6 +31,18 @@ export function toQueryString(query: ReportQuery): string {
   return text ? `?${text}` : ''
 }
 
+export interface MapFilters {
+  category?: string
+  status?: ReportStatus | ''
+}
+
+function filterParams(filters: MapFilters): URLSearchParams {
+  const params = new URLSearchParams()
+  if (filters.category) params.set('category', filters.category)
+  if (filters.status) params.set('status', filters.status)
+  return params
+}
+
 export const reportsApi = {
   categories: () => api.get<Category[]>('/api/categories/'),
   list: (query: ReportQuery) => api.get<Paginated<ReportSummary>>(`/api/reports/${toQueryString(query)}`),
@@ -31,4 +51,18 @@ export const reportsApi = {
   update: (id: number, fields: { title?: string; description?: string; category?: string; address?: string }) =>
     api.patch<ReportDetail>(`/api/reports/${id}/`, fields),
   remove: (id: number) => api.delete(`/api/reports/${id}/`),
+  /** Pins inside a box. `bbox` is "minLng,minLat,maxLng,maxLat" (longitude first, like PostGIS). */
+  map: (bbox: string, filters: MapFilters = {}) => {
+    const params = filterParams(filters)
+    params.set('bbox', bbox)
+    return api.get<MapResponse>(`/api/reports/map/?${params}`)
+  },
+  /** Reports within `radius` metres of a point, nearest first. */
+  nearby: (latitude: number, longitude: number, radius: number, filters: MapFilters = {}) => {
+    const params = filterParams(filters)
+    params.set('lat', String(latitude))
+    params.set('lng', String(longitude))
+    params.set('radius', String(radius))
+    return api.get<Paginated<NearbyReport>>(`/api/reports/nearby/?${params}`)
+  },
 }

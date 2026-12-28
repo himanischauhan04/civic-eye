@@ -1,13 +1,14 @@
-import { Calendar, ExternalLink, MapPin, Pencil, Trash2, User as UserIcon } from 'lucide-react'
+import { Calendar, MapPin, Pencil, Trash2, User as UserIcon } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { Field } from '../components/Field'
+import { MiniMap } from '../components/MiniMap'
 import { primaryButton, SelectField, secondaryButton, TextAreaField } from '../components/FormControls'
 import { PageMessage } from '../components/PageMessage'
 import { StatusBadge } from '../components/StatusBadge'
 import { ApiError, describeError } from '../lib/api'
-import { formatCoordinates, formatDate, formatDateTime, openStreetMapUrl } from '../lib/format'
+import { formatCoordinates, formatDate, formatDateTime } from '../lib/format'
 import { reportsApi } from '../lib/reports'
 import { STATUS_LABELS, type Category, type ReportDetail as Report } from '../types'
 
@@ -359,18 +360,24 @@ export function ReportDetail() {
                 <dd className="min-w-0 text-slate-800">
                   {report.address && <p className="break-words">{report.address}</p>}
                   <p className="text-slate-600">{formatCoordinates(report.latitude, report.longitude)}</p>
-                  <a
-                    href={openStreetMapUrl(report.latitude, report.longitude)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-flex items-center gap-1 text-civic-600 underline underline-offset-4 hover:text-civic-500"
-                  >
-                    View on OpenStreetMap
-                    <ExternalLink aria-hidden="true" size={13} />
-                  </a>
                 </dd>
               </div>
             </dl>
+          </section>
+          <section aria-label="Map" className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            <MiniMap
+              key={report.id}
+              latitude={report.latitude}
+              longitude={report.longitude}
+              status={report.status}
+              title={report.title}
+            />
+            <Link
+              to={`/map?lat=${report.latitude}&lng=${report.longitude}&zoom=17`}
+              className="mt-3 inline-block px-2 text-sm font-medium text-civic-600 underline underline-offset-4 hover:text-civic-500"
+            >
+              See on the full map
+            </Link>
           </section>
           <History report={report} />
         </aside>

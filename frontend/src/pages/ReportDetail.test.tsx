@@ -3,9 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetApiState } from '../lib/api'
 import { CATEGORIES, detail, mockFetch, page, USER } from '../test/helpers'
+import { resetMap } from '../test/mockLeaflet'
 import { renderApp } from '../test/renderApp'
 
+vi.mock('react-leaflet', async () => (await import('../test/mockLeaflet')).reactLeafletMock)
+
 beforeEach(() => {
+  resetMap()
   resetApiState()
   document.cookie = 'csrftoken=test-csrf; path=/'
 })
@@ -35,11 +39,13 @@ describe('Report detail', () => {
     expect(await screen.findByRole('heading', { name: 'Pothole near college gate' })).toBeInTheDocument()
     expect(screen.getByText('A deep pothole that damages two-wheelers.')).toBeInTheDocument()
     expect(screen.getByText('15.49090, 73.82780')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /view on openstreetmap/i })).toHaveAttribute(
+    const pin = screen.getByTestId('marker') // the mini map shows exactly this report
+    expect(pin).toHaveAttribute('data-lat', '15.4909')
+    expect(pin).toHaveAttribute('data-lng', '73.8278')
+    expect(screen.getByRole('link', { name: 'See on the full map' })).toHaveAttribute(
       'href',
-      expect.stringContaining('mlat=15.4909&mlon=73.8278'),
+      '/map?lat=15.4909&lng=73.8278&zoom=17',
     )
-    expect(screen.getByRole('link', { name: /view on openstreetmap/i })).toHaveAttribute('rel', 'noopener noreferrer')
     expect(screen.getByText('Reported')).toBeInTheDocument() // first history entry
     expect(screen.getByAltText(/Photo 1 of 2/)).toHaveAttribute('src', 'http://localhost/media/a.jpg')
     expect(screen.getByRole('button', { name: 'Show photo 2' })).toBeInTheDocument()

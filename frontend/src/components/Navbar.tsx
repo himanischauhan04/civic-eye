@@ -38,6 +38,9 @@ export function Navbar() {
           <NavLink to="/reports" end className={linkClass}>
             Reports
           </NavLink>
+          <NavLink to="/map" className={linkClass}>
+            Map
+          </NavLink>
           {user && (
             <NavLink to="/my-reports" className={linkClass}>
               My reports

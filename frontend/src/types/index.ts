@@ -95,3 +95,25 @@ export interface Paginated<T> {
   previous: string | null
   results: T[]
 }
+
+// ---- Map (docs/API_CONTRACT.md, "Map and nearby") ----
+
+/** The light version of a report used for map pins: no photos, no history. */
+export interface MapMarker {
+  id: number
+  title: string
+  latitude: number
+  longitude: number
+  category: string // the category slug
+  status: ReportStatus
+}
+
+export interface MapResponse {
+  count: number
+  truncated: boolean // true when more than 500 reports are inside the box
+  results: MapMarker[]
+}
+
+export interface NearbyReport extends ReportSummary {
+  distance_m: number
+}

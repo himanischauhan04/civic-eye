@@ -48,13 +48,13 @@ Rule: views stay thin. If a rule must hold no matter how a change is made, it go
 | Folder | Responsibility |
 |---|---|
 | `pages/` | One component per route, kept small |
-| `components/` | Reusable UI pieces (`Navbar`, `Field`, `FormControls`, `PhotoPicker`, `ReportCard`, `StatusBadge`, `Pagination`, `ProtectedRoute`, later `maps/`) |
-| `lib/` | `reports.ts` (one function per reports endpoint, plus the filter-to-query-string builder), `format.ts` (dates, coordinates). `api.ts`: the only module that calls `fetch`. Holds the access token in memory, adds the Authorization header, refreshes once on a 401, and shares a single refresh between simultaneous requests. |
+| `components/` | Reusable UI pieces (`Navbar`, `Field`, `FormControls`, `PhotoPicker`, `ReportCard`, `StatusBadge`, `Pagination`, `ProtectedRoute`, `MapBase`, `LocationPicker`, `MiniMap`) |
+| `lib/` | `reports.ts` (one function per reports endpoint, plus the filter-to-query-string builder), `format.ts` (dates, coordinates), `map.ts` (tile settings, bbox clamping, distance text, radius choices), `pins.ts` (CSS pins). `api.ts`: the only module that calls `fetch`. Holds the access token in memory, adds the Authorization header, refreshes once on a 401, and shares a single refresh between simultaneous requests. |
 | `auth/` | `AuthProvider` (who is logged in, restored on startup through the refresh cookie), `context.ts` (`useAuth` hook) |
 | `types/` | TypeScript types that mirror `API_CONTRACT.md`, plus the role ranking |
 | `test/` | Test setup and helpers (a fake `fetch`) |
 
-The filters on the reports list (search, category, status, sort, page) live in the address bar, so links, refresh and the Back button work. In development, Vite serves the app on `localhost:5173` and forwards `/api` and `/media` (uploaded photos) to Django on port 8000, so the browser sees one origin. Route guards (`ProtectedRoute`) only decide what the screen shows; the real permission checks are in Django.
+The filters on the reports list (search, category, status, sort, page) live in the address bar, so links, refresh and the Back button work. In development, Vite serves the app on `localhost:5173` and forwards `/api` and `/media` (uploaded photos) to Django on port 8000, so the browser sees one origin. Every map is built on `MapBase` (tiles, credit text, world limits). The map page watches the visible box with Leaflet's `moveend` event and asks `/api/reports/map/` only for that box; "near me" calls `/api/reports/nearby/`. The map's centre and zoom are only the starting view: after that Leaflet owns the view and components move it with `useMap().flyTo`. Route guards (`ProtectedRoute`) only decide what the screen shows; the real permission checks are in Django.
 
 ## 5. Decisions
 

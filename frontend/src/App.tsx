@@ -5,6 +5,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { Account } from './pages/Account'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
+import { MapPage } from './pages/MapPage'
 import { NewReport } from './pages/NewReport'
 import { NotFound } from './pages/NotFound'
 import { Register } from './pages/Register'
@@ -23,6 +24,7 @@ export default function App() {
             {/* Anyone can browse reports */}
             <Route path="reports" element={<ReportsList />} />
             <Route path="reports/:id" element={<ReportDetail />} />
+            <Route path="map" element={<MapPage />} />
             {/* Everything inside needs a login */}
             <Route element={<ProtectedRoute />}>
               <Route path="reports/new" element={<NewReport />} />

@@ -11,7 +11,7 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 | 2 | Docker, PostGIS, Django running, custom User model | Done (2026-12-27) |
 | 3 | Authentication and the React shell | 3a backend in review, 3b not started |
 | 4 | Categories and reports with photos | Done (2026-12-27) |
-| 5 | Map and nearby search | 5a backend in review, 5b not started |
+| 5 | Map and nearby search | 5a done (2026-12-28), 5b frontend in review |
 | 6 | Moderation and admin dashboard | Not started |
 | 7 | MVP deployment | Not started |
 | 8 | Verification, comments, follow | Not started |
@@ -76,3 +76,13 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - A test found that the new actions were not public yet (401): fixed. Another test corrected my own expectation: PostGIS measures on the spheroid, so near the equator 0.009 degrees of latitude is 995 m, not 1001 m.
 - Tested outside Docker (PostgreSQL 16 / PostGIS 3.4): 149 tests pass (106 earlier + 43 new), `ruff` clean, no missing migrations, and a `curl` run against a running server returned the expected markers and distances.
 - Known limitation: the box edges are great-circle arcs (geography), not straight lines on the map. At city zoom this is invisible; at world zoom a marker very near the box edge might appear or not. Acceptable.
+
+### 2026-12-28: Step 5a verified, Step 5b (Leaflet frontend)
+- Step 5a verified by the developer on Windows (149 backend tests pass; map, nearby and the bad-radius 400 behave as expected).
+- Step 5b: a `/map` page (pins coloured by status, popup with a link to the report, category and status filters kept in the address bar), "Reports near me" (browser location, distance choice 500 m / 1 km / 5 km / 20 km, circle on the map, list with distances), a click-to-pin location picker in the report form (typed latitude and longitude removed; the chosen spot is shown read-only), a mini map on the report page with a "See on the full map" link, and a Map link in the navbar.
+- The map asks for pins only inside the visible box, after panning stops (250 ms), and keeps drawing the old pins until the new ones arrive. Longitudes are squeezed into -180..180 before the request, and the map cannot be dragged past the edge of the world.
+- Pins are drawn with CSS (`divIcon`), because Leaflet's default marker pictures break under Vite.
+- Tile pictures come from OpenStreetMap. The address and credit text are in `lib/map.ts` and can be replaced with the environment variables `VITE_TILE_URL` and `VITE_TILE_ATTRIBUTION` (no code change) when moving to MapTiler or Stadia.
+- Tested outside Docker: 95 Vitest tests pass (57 earlier, 38 new or rewritten; react-leaflet is replaced by a small fake because jsdom cannot draw maps), `tsc`, `oxlint` and the production build are clean. A headless Chromium run against the real backend and the real Leaflet confirmed: creating reports by clicking the map, dragging the pin, the mini map, pins and popups, filters, near me with 1 km and 5 km, panning sending a new request, the mobile layout, no page errors, and no requests for Leaflet's default marker images.
+- NOT verified in my environment: the actual map pictures (tiles), because the sandbox cannot reach openstreetmap.org. The developer must confirm the real map imagery and the look on a real phone.
+- Known limitations: (1) reports at exactly the same spot draw on top of each other (clustering or fanning out can come later; duplicates are Step 9); (2) the click-to-pin map cannot be operated by keyboard alone, so keyboard users must use "Use my current location" (a search box for addresses can fix this later); (3) the public OpenStreetMap tile server is for light use only; (4) the near-me list shows the nearest 20 only.

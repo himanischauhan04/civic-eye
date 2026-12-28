@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Field } from '../components/Field'
 import { primaryButton, SelectField, TextAreaField, secondaryButton } from '../components/FormControls'
+import { LocationPicker, type Point } from '../components/LocationPicker'
 import { PhotoPicker } from '../components/PhotoPicker'
 import { ApiError, describeError } from '../lib/api'
 import { reportsApi } from '../lib/reports'
@@ -15,8 +16,7 @@ function validate(values: {
   category: string
   description: string
   files: File[]
-  latitude: string
-  longitude: string
+  point: Point | null
 }): Errors {
   // Quick checks so people get instant feedback. The server checks everything again.
   const errors: Errors = {}
@@ -24,14 +24,7 @@ function validate(values: {
   if (!values.category) errors.category = 'Choose a category.'
   if (values.description.trim().length < 10) errors.description = 'Describe the problem in at least 10 characters.'
   if (values.files.length === 0) errors.images = 'Add at least one photo.'
-  const lat = Number(values.latitude)
-  const lon = Number(values.longitude)
-  if (values.latitude.trim() === '' || Number.isNaN(lat) || lat < -90 || lat > 90) {
-    errors.latitude = 'Enter a latitude between -90 and 90.'
-  }
-  if (values.longitude.trim() === '' || Number.isNaN(lon) || lon < -180 || lon > 180) {
-    errors.longitude = 'Enter a longitude between -180 and 180.'
-  }
+  if (values.point === null) errors.location = 'Click the map to mark where the problem is.'
   return errors
 }
 
@@ -44,8 +37,8 @@ export function NewReport() {
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [files, setFiles] = useState<File[]>([])
-  const [latitude, setLatitude] = useState('')
-  const [longitude, setLongitude] = useState('')
+  const [point, setPoint] = useState<Point | null>(null)
+  const [focus, setFocus] = useState<Point | null>(null) // set to move the map's camera
   const [address, setAddress] = useState('')
 
   const [errors, setErrors] = useState<Errors>({})
@@ -65,36 +58,43 @@ export function NewReport() {
     }
   }, [])
 
+  function choosePoint(next: Point) {
+    setPoint(next)
+    setErrors((current) => ({ ...current, location: '', latitude: '', longitude: '' }))
+  }
+
   function findMyLocation() {
     setLocationNote('')
     if (!('geolocation' in navigator)) {
-      setLocationNote('Your browser cannot share its location. Type the coordinates instead.')
+      setLocationNote('Your browser cannot share its location. Click the map to mark the spot instead.')
       return
     }
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setLatitude(position.coords.latitude.toFixed(6))
-        setLongitude(position.coords.longitude.toFixed(6))
-        setErrors((current) => ({ ...current, latitude: '', longitude: '' }))
+        const here = { latitude: position.coords.latitude, longitude: position.coords.longitude }
+        choosePoint(here)
+        setFocus(here)
         setLocating(false)
       },
       (error) => {
         setLocating(false)
         setLocationNote(
           error.code === error.PERMISSION_DENIED
-            ? 'Location permission was denied. Allow it in your browser, or type the coordinates instead.'
-            : 'Could not find your location. Type the coordinates instead.',
+            ? 'Location permission was denied. Allow it in your browser, or click the map to mark the spot.'
+            : 'Could not find your location. Click the map to mark the spot instead.',
         )
       },
       { enableHighAccuracy: true, timeout: 10000 },
     )
   }
 
+  const locationError = errors.location || errors.latitude || errors.longitude
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setFormError('')
-    const found = validate({ title, category, description, files, latitude, longitude })
+    const found = validate({ title, category, description, files, point })
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
@@ -102,8 +102,9 @@ export function NewReport() {
     form.append('title', title.trim())
     form.append('description', description.trim())
     form.append('category', category)
-    form.append('latitude', latitude.trim())
-    form.append('longitude', longitude.trim())
+    // validate() has already made sure there is a point. 6 decimals is about 10 cm.
+    form.append('latitude', point!.latitude.toFixed(6))
+    form.append('longitude', point!.longitude.toFixed(6))
     if (address.trim()) form.append('address', address.trim())
     files.forEach((file) => form.append('images', file))
 
@@ -189,30 +190,17 @@ export function NewReport() {
               {locationNote}
             </p>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Latitude"
-              inputMode="decimal"
-              placeholder="15.4909"
-              value={latitude}
-              onChange={(e) => setLatitude(e.target.value)}
-              error={errors.latitude}
-              required
-            />
-            <Field
-              label="Longitude"
-              inputMode="decimal"
-              placeholder="73.8278"
-              value={longitude}
-              onChange={(e) => setLongitude(e.target.value)}
-              error={errors.longitude}
-              required
-            />
-          </div>
-          <p className="text-xs text-slate-500">
-            Tip: in Google Maps or OpenStreetMap, right-click the spot to copy its coordinates. Picking the spot on a
-            map is coming soon.
+          <LocationPicker value={point} onChange={choosePoint} focus={focus} invalid={Boolean(locationError)} />
+          <p className="text-sm text-slate-700" aria-live="polite">
+            {point
+              ? `Chosen spot: ${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`
+              : 'No spot chosen yet. Click the map to drop a pin, then drag it to adjust.'}
           </p>
+          {locationError && (
+            <p role="alert" className="text-sm text-red-600">
+              {locationError}
+            </p>
+          )}
           <Field
             label="Address or landmark (optional)"
             maxLength={255}

@@ -3,9 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetApiState } from '../lib/api'
 import { CATEGORIES, detail, mockFetch, USER } from '../test/helpers'
+import { clickMap, fakeMap, resetMap } from '../test/mockLeaflet'
 import { renderApp } from '../test/renderApp'
 
+vi.mock('react-leaflet', async () => (await import('../test/mockLeaflet')).reactLeafletMock)
+
 beforeEach(() => {
+  resetMap()
   resetApiState()
   document.cookie = 'csrftoken=test-csrf; path=/'
 })
@@ -34,8 +38,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(screen.getByLabelText(/category/i), 'pothole')
   await user.type(screen.getByLabelText(/description/i), 'A deep pothole near the junction.')
   await user.upload(screen.getByLabelText(/add photos/i), photo)
-  await user.type(screen.getByLabelText(/latitude/i), '15.4909')
-  await user.type(screen.getByLabelText(/longitude/i), '73.8278')
+  clickMap(15.4909, 73.8278)
 }
 
 describe('New report page', () => {
@@ -53,19 +56,55 @@ describe('New report page', () => {
     expect(await screen.findByText('Enter a title.')).toBeInTheDocument()
     expect(screen.getByText('Choose a category.')).toBeInTheDocument()
     expect(screen.getByText('Add at least one photo.')).toBeInTheDocument()
-    expect(screen.getByText('Enter a latitude between -90 and 90.')).toBeInTheDocument()
+    expect(screen.getByText('Click the map to mark where the problem is.')).toBeInTheDocument()
     expect(calls.some((c) => c.url === '/api/reports/' && c.init?.method === 'POST')).toBe(false)
   })
 
-  it('rejects coordinates outside the valid range', async () => {
+  it('has no typed coordinate boxes: the place is chosen on the map', async () => {
+    loggedIn()
+    renderApp('/reports/new')
+    await screen.findByRole('button', { name: 'Send report' })
+    expect(screen.queryByLabelText(/latitude/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/longitude/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/no spot chosen yet/i)).toBeInTheDocument()
+    expect(screen.queryByTestId('marker')).not.toBeInTheDocument()
+  })
+
+  it('drops a pin where the map is clicked and shows the coordinates read-only', async () => {
+    loggedIn()
+    renderApp('/reports/new')
+    await screen.findByRole('button', { name: 'Send report' })
+    clickMap(15.4909123, 73.8278456)
+    const pin = await screen.findByTestId('marker')
+    expect(pin).toHaveAttribute('data-lat', '15.4909123')
+    expect(pin).toHaveAttribute('data-lng', '73.8278456')
+    expect(screen.getByText('Chosen spot: 15.49091, 73.82785')).toBeInTheDocument()
+    // a second click moves the one pin, it does not add another
+    clickMap(15.5, 73.9)
+    expect(await screen.findByText('Chosen spot: 15.50000, 73.90000')).toBeInTheDocument()
+    expect(screen.getAllByTestId('marker')).toHaveLength(1)
+  })
+
+  it('moves the spot when the pin is dragged', async () => {
     loggedIn()
     renderApp('/reports/new')
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText(/latitude/i), '95')
-    await user.type(screen.getByLabelText(/longitude/i), '200')
-    await user.click(screen.getByRole('button', { name: 'Send report' }))
-    expect(await screen.findByText('Enter a latitude between -90 and 90.')).toBeInTheDocument()
-    expect(screen.getByText('Enter a longitude between -180 and 180.')).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Send report' })
+    clickMap(15.4909, 73.8278)
+    await user.click(await screen.findByRole('button', { name: /drag the pin north/i }))
+    expect(screen.getByText('Chosen spot: 15.49190, 73.82780')).toBeInTheDocument()
+  })
+
+  it('clears the "choose a spot" error once a spot is chosen', async () => {
+    loggedIn()
+    renderApp('/reports/new')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Send report' }))
+    expect(await screen.findByText('Click the map to mark where the problem is.')).toBeInTheDocument()
+    clickMap(15.4909, 73.8278)
+    await waitFor(() =>
+      expect(screen.queryByText('Click the map to mark where the problem is.')).not.toBeInTheDocument(),
+    )
   })
 
   it('sends the report as multipart form data and opens the new report', async () => {
@@ -85,8 +124,8 @@ describe('New report page', () => {
     expect(body).toBeInstanceOf(FormData)
     expect(body.get('title')).toBe('Pothole near gate')
     expect(body.get('category')).toBe('pothole')
-    expect(body.get('latitude')).toBe('15.4909')
-    expect(body.get('longitude')).toBe('73.8278')
+    expect(body.get('latitude')).toBe('15.490900') // rounded to 6 decimals, about 10 cm
+    expect(body.get('longitude')).toBe('73.827800')
     expect(body.getAll('images')).toHaveLength(1)
     expect(body.has('address')).toBe(false) // optional and left empty
     const headers = (post.init!.headers ?? {}) as Record<string, string>
@@ -111,6 +150,19 @@ describe('New report page', () => {
     expect(screen.getByText(/not a valid JPEG, PNG or WebP image/)).toBeInTheDocument()
   })
 
+  it('shows a coordinate error from the server under the map', async () => {
+    loggedIn((url, init) =>
+      url === '/api/reports/' && init?.method === 'POST'
+        ? { status: 400, body: { latitude: ['Ensure this value is less than or equal to 90.'] } }
+        : undefined,
+    )
+    renderApp('/reports/new')
+    const user = userEvent.setup()
+    await fillValidForm(user)
+    await user.click(screen.getByRole('button', { name: 'Send report' }))
+    expect(await screen.findByText(/less than or equal to 90/)).toBeInTheDocument()
+  })
+
   it('shows the daily limit message from the server', async () => {
     loggedIn((url, init) =>
       url === '/api/reports/' && init?.method === 'POST'
@@ -124,7 +176,7 @@ describe('New report page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Daily limit of 10 reports reached')
   })
 
-  it('fills the coordinates from the browser location', async () => {
+  it('puts the pin on the browser location and moves the map there', async () => {
     vi.stubGlobal('navigator', {
       ...navigator,
       geolocation: {
@@ -136,8 +188,9 @@ describe('New report page', () => {
     renderApp('/reports/new')
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /use my current location/i }))
-    await waitFor(() => expect(screen.getByLabelText(/latitude/i)).toHaveValue('15.490912'))
-    expect(screen.getByLabelText(/longitude/i)).toHaveValue('73.827846')
+    expect(await screen.findByText('Chosen spot: 15.49091, 73.82785')).toBeInTheDocument()
+    expect(screen.getByTestId('marker')).toHaveAttribute('data-lat', '15.4909123')
+    await waitFor(() => expect(fakeMap.flyTo).toHaveBeenCalledWith([15.4909123, 73.8278456], 17, expect.anything()))
   })
 
   it('explains what to do when location permission is denied', async () => {
@@ -153,5 +206,6 @@ describe('New report page', () => {
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /use my current location/i }))
     expect(await screen.findByRole('status')).toHaveTextContent(/permission was denied/i)
+    expect(screen.getByText(/no spot chosen yet/i)).toBeInTheDocument()
   })
 })
