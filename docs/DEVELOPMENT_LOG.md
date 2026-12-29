@@ -11,7 +11,8 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 | 2 | Docker, PostGIS, Django running, custom User model | Done (2026-12-27) |
 | 3 | Authentication and the React shell | 3a backend in review, 3b not started |
 | 4 | Categories and reports with photos | Done (2026-12-27) |
-| 5 | Map and nearby search | 5a, 5b done (2026-12-28); 5c (map opens where the reports are) in review |
+| 5 | Map and nearby search | 5a, 5b, 5c done (2026-12-28) |
+| 5.5 | Add and remove photos on a pending report | In review |
 | 6 | Moderation and admin dashboard | Not started |
 | 7 | MVP deployment | Not started |
 | 8 | Verification, comments, follow | Not started |
@@ -94,3 +95,13 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Frontend: with no `?lat=&lng=` in the address, the map page asks for the extent once (using the filters in the address), shows "Finding reports..." for a moment, then opens fitted to the box (maximum zoom 17). If there are no reports, the answer is nonsense or the request fails, it opens on Goa. It never moves the map by itself afterwards, for example when the filters change. "See on the full map" links keep their own place.
 - Tested outside Docker: 164 backend tests pass (149 + 15 new), `ruff` clean, no migration needed; 105 frontend tests pass (95 + 10), `tsc`, `oxlint` clean. A headless Chromium run against the real backend confirmed: the map opens on the Goa cluster and a report in Bengaluru did not drag the view away; filtering to a category whose only report is in Bengaluru opens on Bengaluru; no matches falls back to Goa; an address with a place skips the extent request; no page errors.
 - Known limitations: with 10 or more reports, up to about 10% at the edges can sit just outside the opening view (that is the price of ignoring outliers); the dev server asks twice because React's development mode runs effects twice (production asks once).
+
+### 2026-12-28 to 2026-12-29: Step 5c verified, Step 5.5 (photos on a pending report), selected pin
+- Step 5c verified by the developer on Windows (164 backend and 105 frontend tests pass).
+- Backend: `POST /api/reports/{id}/images/` and `DELETE /api/reports/{id}/images/{image_id}/`. The rules live in `reports/services.py`, not in the views: only the reporter, only while PENDING, 1 to 5 photos, same image checks as at creation. Both functions re-read the report with `select_for_update` and check the rules again on the fresh row, so a stale copy (a moderator moved the report on in the meantime) or two requests at once cannot break them. Removing renumbers the remaining photos from 0, and the file is deleted only after the database change commits (`transaction.on_commit`).
+- Frontend: while editing, a Photos card shows each photo with Remove (asks "Yes, remove" / "Keep") and an "Add photos (N more allowed)" button. Changes are saved straight away and the page uses the server's answer. Nothing is sent if the choice is clearly wrong (type, size, too many); the text in the edit form is kept when photos change. The 5-photo constants moved to `lib/photos.ts`.
+- Bug found by a test and fixed: after removing the photo being shown, the big picture's caption and highlighted thumbnail used the old position ("Photo 2 of 1"). They now use the clamped position.
+- Selected pin on `/map`: the pin whose popup is open is drawn bigger (32 px against 22 px) with a white ring and a glow in its status colour, and is drawn above pins that overlap it. It follows Leaflet's `popupopen` and `popupclose`; a late "closed" from the previous pin does not clear the new highlight.
+- Tested outside Docker: 194 backend tests (164 + 30 new), `ruff` clean, no migration. I broke four rules on purpose (no re-check on the fresh row, no renumbering, deleting the file before commit, no 5-photo limit) and each was caught by a test. 121 frontend tests (105 + 16), `tsc`, `oxlint` and the build are clean. A headless Chromium run against the real backend confirmed: adding 2 photos at once, the over-limit message, filling to 5 (Add disappears), Keep and Remove with the file really deleted from disk, text kept in the form, the last photo cannot be removed, another user sees no Edit button, the selected pin gets bigger and the highlight clears when the popup closes, no page errors.
+- Not verified in my environment: map tile pictures (as before) and the look of the highlighted pin on real map imagery.
+- Known limitations: two browser tabs editing the same report show the older photo list until the page is reloaded (the server is always right); a photo cannot be reordered or chosen as the thumbnail except by removing earlier ones.

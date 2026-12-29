@@ -104,6 +104,7 @@ export function MapPage() {
   } | null>(null)
   const [locating, setLocating] = useState(false)
   const [note, setNote] = useState('')
+  const [selectedId, setSelectedId] = useState<number | null>(null) // the pin whose popup is open
 
   useEffect(() => {
     let cancelled = false
@@ -312,7 +313,17 @@ export function MapPage() {
                 <ViewWatcher onChange={setBbox} />
                 {near && <NearLayer near={near} />}
                 {shownMarkers?.data?.results.map((m) => (
-                  <Marker key={m.id} position={[m.latitude, m.longitude]} icon={statusPin(m.status)} title={m.title}>
+                  <Marker
+                    key={m.id}
+                    position={[m.latitude, m.longitude]}
+                    icon={statusPin(m.status, m.id === selectedId)}
+                    title={m.title}
+                    zIndexOffset={m.id === selectedId ? 1000 : 0} // the open one is drawn above pins that overlap it
+                    eventHandlers={{
+                      popupopen: () => setSelectedId(m.id),
+                      popupclose: () => setSelectedId((current) => (current === m.id ? null : current)),
+                    }}
+                  >
                     <Popup>
                       <div className="min-w-44 space-y-1.5">
                         <p className="font-display text-base font-bold leading-snug text-slate-900">{m.title}</p>

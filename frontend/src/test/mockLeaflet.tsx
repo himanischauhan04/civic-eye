@@ -43,7 +43,9 @@ interface MarkerProps {
   title?: string
   draggable?: boolean
   children?: ReactNode
-  eventHandlers?: { dragend?: (e: unknown) => void }
+  icon?: { options: { html?: string } }
+  zIndexOffset?: number
+  eventHandlers?: { dragend?: (e: unknown) => void; popupopen?: () => void; popupclose?: () => void }
 }
 
 export const reactLeafletMock = {
@@ -70,9 +72,26 @@ export const reactLeafletMock = {
   TileLayer: () => null,
   Popup: ({ children }: { children?: ReactNode }) => <div data-testid="popup">{children}</div>,
   Circle: ({ radius }: { radius: number }) => <div data-testid="radius-circle" data-radius={radius} />,
-  Marker: ({ position, title, draggable, children, eventHandlers }: MarkerProps) => (
-    <div data-testid="marker" data-lat={position[0]} data-lng={position[1]} data-title={title}>
+  Marker: ({ position, title, draggable, children, eventHandlers, icon, zIndexOffset }: MarkerProps) => (
+    <div
+      data-testid="marker"
+      data-lat={position[0]}
+      data-lng={position[1]}
+      data-title={title}
+      data-pin={icon?.options.html}
+      data-z={zIndexOffset}
+    >
       {children}
+      {eventHandlers?.popupopen && (
+        <>
+          <button type="button" onClick={() => eventHandlers.popupopen?.()}>
+            test: open popup {title}
+          </button>
+          <button type="button" onClick={() => eventHandlers.popupclose?.()}>
+            test: close popup {title}
+          </button>
+        </>
+      )}
       {draggable && (
         <button
           type="button"

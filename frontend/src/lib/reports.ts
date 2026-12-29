@@ -52,6 +52,14 @@ export const reportsApi = {
   update: (id: number, fields: { title?: string; description?: string; category?: string; address?: string }) =>
     api.patch<ReportDetail>(`/api/reports/${id}/`, fields),
   remove: (id: number) => api.delete(`/api/reports/${id}/`),
+  /** Adds photos to a pending report. The answer is the whole updated report. */
+  addImages: (id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('images', file))
+    return api.post<ReportDetail>(`/api/reports/${id}/images/`, form)
+  },
+  /** Removes one photo (never the last). The answer is the whole updated report. */
+  removeImage: (id: number, imageId: number) => api.delete<ReportDetail>(`/api/reports/${id}/images/${imageId}/`),
   /** Pins inside a box. `bbox` is "minLng,minLat,maxLng,maxLat" (longitude first, like PostGIS). */
   map: (bbox: string, filters: MapFilters = {}) => {
     const params = filterParams(filters)

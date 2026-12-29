@@ -88,6 +88,40 @@ def _finite(value):
     return value
 
 
+def _process_uploads(uploads):
+    """Checks every upload for real. If any is bad, the whole request is refused and says why for each."""
+    processed, problems = [], []
+    for upload in uploads:
+        try:
+            processed.append(process_image(upload))
+        except DjangoValidationError as exc:
+            problems.extend(exc.messages)
+    if problems:
+        raise serializers.ValidationError(problems)
+    return processed
+
+
+class ReportImagesAddSerializer(serializers.Serializer):
+    """The body of POST /api/reports/{id}/images/. The 'how many fit' rule is in the service, which knows the report."""
+
+    images = serializers.ListField(
+        child=serializers.FileField(),
+        min_length=1,
+        max_length=settings.MAX_IMAGES_PER_REPORT,
+        allow_empty=False,
+        error_messages={
+            "min_length": "Send at least 1 image.",
+            "max_length": f"At most {settings.MAX_IMAGES_PER_REPORT} images at a time.",
+            "required": "Send at least 1 image.",
+            "empty": "Send at least 1 image.",
+            "not_a_list": "Send the photos as several `images` fields.",
+        },
+    )
+
+    def validate_images(self, uploads):
+        return _process_uploads(uploads)
+
+
 class ReportCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=120)
     description = serializers.CharField(min_length=10, max_length=2000)
@@ -110,15 +144,7 @@ class ReportCreateSerializer(serializers.Serializer):
     )
 
     def validate_images(self, uploads):
-        processed, problems = [], []
-        for upload in uploads:
-            try:
-                processed.append(process_image(upload))
-            except DjangoValidationError as exc:
-                problems.extend(exc.messages)
-        if problems:
-            raise serializers.ValidationError(problems)
-        return processed
+        return _process_uploads(uploads)
 
     def validate_title(self, value):
         value = value.strip()

@@ -7,8 +7,9 @@ from django.contrib.gis.geos import Point
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import Throttled
+from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
 
+from . import policies
 from .models import Report, ReportImage, Status, StatusHistory
 
 
@@ -66,3 +67,72 @@ def delete_report(report):
 
     # Only delete the files if the database delete really committed.
     transaction.on_commit(remove_files)
+
+
+# ---------- photos of an existing report ----------
+
+PHOTO_RULE = "You cannot change the photos of this report. Only the reporter can, and only while it is pending."
+
+
+def _lock_for_photo_change(report, user):
+    """Re-reads the report with a database lock, then checks the rules again on the FRESH row.
+
+    Two things can happen between "the view looked at the report" and "we change its photos": a moderator can
+    move it out of PENDING, or the same person can send two requests at once. The lock makes concurrent photo
+    changes on one report wait their turn, and re-checking on the fresh row means a stale copy cannot sneak through.
+    """
+    locked = Report.objects.select_for_update().get(pk=report.pk)
+    if not policies.can_edit(locked, user):
+        raise PermissionDenied(PHOTO_RULE)
+    return locked
+
+
+@transaction.atomic
+def add_images(report, user, images):
+    """`images` are already-validated ProcessedImage objects. The report keeps at most MAX_IMAGES_PER_REPORT."""
+    locked = _lock_for_photo_change(report, user)
+    existing = list(locked.images.all())
+    room = settings.MAX_IMAGES_PER_REPORT - len(existing)
+    if len(images) > room:
+        raise ValidationError(
+            {
+                "images": [
+                    f"A report can have at most {settings.MAX_IMAGES_PER_REPORT} photos. "
+                    f"It has {len(existing)}, so you can add {max(room, 0)} more."
+                ]
+            }
+        )
+    next_position = max((image.position for image in existing), default=-1) + 1
+    for offset, processed in enumerate(images):
+        ReportImage.objects.create(
+            report=locked,
+            position=next_position + offset,
+            image=ContentFile(processed.data, name=f"photo{processed.extension}"),
+        )
+    return locked
+
+
+@transaction.atomic
+def remove_image(report, user, image):
+    """Removes one photo. The last photo cannot be removed (a report always has at least one)."""
+    locked = _lock_for_photo_change(report, user)
+    if image.report_id != locked.pk:
+        raise ValidationError({"detail": "That photo does not belong to this report."})
+    remaining = list(locked.images.exclude(pk=image.pk))
+    if not remaining:
+        raise ValidationError(
+            {"detail": "A report needs at least one photo. Add another photo before removing this one."}
+        )
+
+    storage, name = image.image.storage, image.image.name
+    image.delete()
+    # Close the gap so positions stay 0, 1, 2... and the first photo (the thumbnail) is always position 0.
+    # Going upwards is safe: each photo moves into a position that was just freed.
+    for new_position, other in enumerate(remaining):
+        if other.position != new_position:
+            other.position = new_position
+            other.save(update_fields=["position"])
+
+    # Delete the file only if the database change really committed.
+    transaction.on_commit(lambda: storage.delete(name))
+    return locked

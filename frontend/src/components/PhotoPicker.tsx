@@ -1,9 +1,7 @@
 import { ImagePlus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
 
-export const MAX_PHOTOS = 5
-const MAX_BYTES = 5 * 1024 * 1024
-const ALLOWED = ['image/jpeg', 'image/png', 'image/webp']
+import { ALLOWED, MAX_BYTES, MAX_PHOTOS } from '../lib/photos'
 
 interface PhotoPickerProps {
   files: File[]

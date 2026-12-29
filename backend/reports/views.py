@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
@@ -18,6 +19,7 @@ from .serializers import (
     NearbyReportSerializer,
     ReportCreateSerializer,
     ReportDetailSerializer,
+    ReportImagesAddSerializer,
     ReportListSerializer,
     ReportUpdateSerializer,
 )
@@ -94,6 +96,27 @@ class ReportViewSet(
             )
         services.delete_report(report)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"], url_path="images", parser_classes=[MultiPartParser, FormParser])
+    def add_images(self, request, pk=None):
+        """Adds photos to a pending report. Only the reporter. The response is the whole updated report."""
+        report = self.get_object()  # 404 if this user may not even see it
+        if not policies.can_edit(report, request.user):
+            raise PermissionDenied(services.PHOTO_RULE)
+        serializer = ReportImagesAddSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.add_images(report, request.user, serializer.validated_data["images"])
+        return Response(self._detail(report.pk), status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["delete"], url_path=r"images/(?P<image_id>[0-9]+)")
+    def remove_image(self, request, pk=None, image_id=None):
+        """Removes one photo from a pending report (never the last one). Returns the updated report."""
+        report = self.get_object()
+        if not policies.can_edit(report, request.user):
+            raise PermissionDenied(services.PHOTO_RULE)
+        image = get_object_or_404(report.images.all(), pk=image_id)  # a photo of some OTHER report is a 404 too
+        services.remove_image(report, request.user, image)
+        return Response(self._detail(report.pk))
 
     def _filtered(self, queryset):
         """Applies ?category= and ?status= and turns bad values into a 400."""

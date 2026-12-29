@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { Field } from '../components/Field'
 import { MiniMap } from '../components/MiniMap'
+import { PhotoManager } from '../components/PhotoManager'
 import { primaryButton, SelectField, secondaryButton, TextAreaField } from '../components/FormControls'
 import { PageMessage } from '../components/PageMessage'
 import { StatusBadge } from '../components/StatusBadge'
@@ -14,14 +15,16 @@ import { STATUS_LABELS, type Category, type ReportDetail as Report } from '../ty
 
 function Gallery({ report }: { report: Report }) {
   const [index, setIndex] = useState(0)
-  const image = report.images[index]
+  // After a photo is removed the saved position may be past the end, so keep it inside the list.
+  const shown = Math.min(index, report.images.length - 1)
+  const image = report.images[shown]
   if (!image) return null
   return (
     <div>
       <div className="overflow-hidden rounded-xl bg-slate-900">
         <img
           src={image.url}
-          alt={`Photo ${index + 1} of ${report.images.length}: ${report.title}`}
+          alt={`Photo ${shown + 1} of ${report.images.length}: ${report.title}`}
           className="max-h-[28rem] w-full object-contain"
         />
       </div>
@@ -33,8 +36,8 @@ function Gallery({ report }: { report: Report }) {
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Show photo ${i + 1}`}
-                aria-current={i === index}
-                className={`size-16 overflow-hidden rounded-lg border-2 ${i === index ? 'border-civic-500' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                aria-current={i === shown}
+                className={`size-16 overflow-hidden rounded-lg border-2 ${i === shown ? 'border-civic-500' : 'border-transparent opacity-70 hover:opacity-100'}`}
               >
                 <img src={img.url} alt="" className="size-full object-cover" />
               </button>
@@ -123,7 +126,7 @@ function EditForm({
     >
       <h2 className="font-display text-lg font-bold text-slate-900">Edit report</h2>
       <p className="text-sm text-slate-600">
-        You can change the text while the report is pending. The photos and place cannot be changed.
+        You can change the text and the photos while the report is pending. The place cannot be changed.
       </p>
       {formError && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
@@ -311,6 +314,12 @@ export function ReportDetail() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <Gallery report={report} />
+          {editing && (
+            <PhotoManager
+              report={report}
+              onChange={(updated) => setLoaded({ id: id ?? '', report: updated, failure: null })}
+            />
+          )}
           {editing ? (
             <EditForm
               report={report}

@@ -127,6 +127,8 @@ Rate limits: register and login 10 per minute per IP; refresh and logout 60 per 
 | GET | `/api/reports/{id}/` | P | Detail. REJECTED reports are visible only to the owner and moderators. |
 | PATCH | `/api/reports/{id}/` | O | JSON. Text fields only: `title`, `description`, `category` (slug), `address`. Only while PENDING (otherwise 403). Any other field (`status`, `latitude`, `longitude`, `images`, ...) returns 400 with `"This field cannot be edited."`. |
 | DELETE | `/api/reports/{id}/` | O | Only while PENDING. Returns 204. |
+| POST | `/api/reports/{id}/images/` | O | Multipart, one or more `images` files. Adds photos to the report. Only the reporter, only while PENDING (otherwise 403). A report keeps 1 to 5 photos: if the new total would pass 5, nothing is added and the answer is 400 under `images` ("...you can add N more"). Every file goes through the same checks as at creation, and if any file is bad, none is added. Returns 201 and the whole updated report. |
+| DELETE | `/api/reports/{id}/images/{image_id}/` | O | Removes one photo. Same who-and-when rule (403). The last photo cannot be removed (400, `detail`). A photo that is not on this report is 404. The remaining photos are renumbered from 0, so the first one is the thumbnail. The file is deleted from storage once the database change has committed. Returns 200 and the whole updated report. |
 
 List filters: `category=<slug>`, `status=<STATUS>` (an unknown value returns 400), `search=<text>` (title and description), `ordering=-created_at` (default) or `created_at`, `mine=true` (U; 401 when not logged in), `following=true` (U, post-MVP).
 

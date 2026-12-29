@@ -90,6 +90,50 @@ describe('Map page', () => {
     expect(within(popup).getByRole('link', { name: 'View report' })).toHaveAttribute('href', '/reports/5')
   })
 
+  it('highlights the pin whose popup is open, and only that one', async () => {
+    backend({
+      markers: () => ({
+        status: 200,
+        body: { count: 2, truncated: false, results: [pin(), pin({ id: 6, title: 'Garbage heap', latitude: 15.495 })] },
+      }),
+    })
+    renderApp('/map')
+    const user = userEvent.setup()
+    await screen.findByText('2 reports in this view')
+    const [first, second] = screen.getAllByTestId('marker')
+    expect(first.dataset.pin).not.toContain('pin--selected')
+
+    await user.click(screen.getByRole('button', { name: 'test: open popup Deep pothole' }))
+    expect(first.dataset.pin).toContain('pin--selected')
+    expect(first.dataset.z).toBe('1000') // drawn above any pin it overlaps
+    expect(second.dataset.pin).not.toContain('pin--selected')
+
+    // opening another popup moves the highlight (Leaflet closes the first one at the same time)
+    await user.click(screen.getByRole('button', { name: 'test: close popup Deep pothole' }))
+    await user.click(screen.getByRole('button', { name: 'test: open popup Garbage heap' }))
+    expect(first.dataset.pin).not.toContain('pin--selected')
+    expect(second.dataset.pin).toContain('pin--selected')
+
+    await user.click(screen.getByRole('button', { name: 'test: close popup Garbage heap' }))
+    expect(second.dataset.pin).not.toContain('pin--selected')
+  })
+
+  it('a late "popup closed" from the old pin does not clear the new highlight', async () => {
+    backend({
+      markers: () => ({
+        status: 200,
+        body: { count: 2, truncated: false, results: [pin(), pin({ id: 6, title: 'Garbage heap', latitude: 15.495 })] },
+      }),
+    })
+    renderApp('/map')
+    const user = userEvent.setup()
+    await screen.findByText('2 reports in this view')
+    await user.click(screen.getByRole('button', { name: 'test: open popup Deep pothole' }))
+    await user.click(screen.getByRole('button', { name: 'test: open popup Garbage heap' }))
+    await user.click(screen.getByRole('button', { name: 'test: close popup Deep pothole' })) // Leaflet fires this after
+    expect(screen.getAllByTestId('marker')[1].dataset.pin).toContain('pin--selected')
+  })
+
   it('works for anonymous visitors without logging in', async () => {
     backend()
     renderApp('/map')
