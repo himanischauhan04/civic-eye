@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
 
-from . import policies
+from . import policies, workflow
 from .models import Report, ReportImage, Status, StatusHistory
 
 
@@ -135,4 +135,41 @@ def remove_image(report, user, image):
 
     # Delete the file only if the database change really committed.
     transaction.on_commit(lambda: storage.delete(name))
+    return locked
+
+
+# ---------- moderation ----------
+
+
+@transaction.atomic
+def change_status(report, user, new_status, note=""):
+    """Moves a report to `new_status` and records who did it and why. The only code that changes a status.
+
+    Works on a locked, freshly read row, so two moderators acting at the same moment are handled one after the
+    other (the second one is judged against the status the first one left), and a stale copy cannot be used.
+    """
+    locked = Report.objects.select_for_update().get(pk=report.pk)
+    old = locked.status
+    if old in workflow.FINISHED and not user.is_admin:
+        raise PermissionDenied("Only an admin can reopen a report that is resolved or rejected.")
+    allowed = workflow.allowed_next(old, user)
+    if not allowed:
+        raise PermissionDenied("Only moderators and admins can change a report's status.")
+    if new_status not in allowed:
+        names = " or ".join(Status(s).label for s in allowed)
+        raise ValidationError(
+            {
+                "status": [
+                    f"A report that is {Status(old).label} cannot move to {Status(new_status).label}. Allowed: {names}."
+                ]
+            }
+        )
+    note = (note or "").strip()
+    if workflow.note_required(old, new_status) and not note:
+        raise ValidationError({"note": ["Say why. The reporter and everyone else will see this note."]})
+
+    locked.status = new_status
+    locked.resolved_at = timezone.now() if new_status == Status.RESOLVED else None  # reopening clears it
+    locked.save(update_fields=["status", "resolved_at", "updated_at"])
+    StatusHistory.objects.create(report=locked, old_status=old, new_status=new_status, changed_by=user, note=note)
     return locked

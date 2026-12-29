@@ -12,7 +12,8 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 | 3 | Authentication and the React shell | 3a backend in review, 3b not started |
 | 4 | Categories and reports with photos | Done (2026-12-27) |
 | 5 | Map and nearby search | 5a, 5b, 5c done (2026-12-28) |
-| 5.5 | Add and remove photos on a pending report | In review |
+| 5.5 | Add and remove photos on a pending report | Done (delivered 2026-12-29) |
+| 6 | Moderation and admin dashboard | 6a backend in review, 6b frontend not started |
 | 6 | Moderation and admin dashboard | Not started |
 | 7 | MVP deployment | Not started |
 | 8 | Verification, comments, follow | Not started |
@@ -105,3 +106,12 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Tested outside Docker: 194 backend tests (164 + 30 new), `ruff` clean, no migration. I broke four rules on purpose (no re-check on the fresh row, no renumbering, deleting the file before commit, no 5-photo limit) and each was caught by a test. 121 frontend tests (105 + 16), `tsc`, `oxlint` and the build are clean. A headless Chromium run against the real backend confirmed: adding 2 photos at once, the over-limit message, filling to 5 (Add disappears), Keep and Remove with the file really deleted from disk, text kept in the form, the last photo cannot be removed, another user sees no Edit button, the selected pin gets bigger and the highlight clears when the popup closes, no page errors.
 - Not verified in my environment: map tile pictures (as before) and the look of the highlighted pin on real map imagery.
 - Known limitations: two browser tabs editing the same report show the older photo list until the page is reloaded (the server is always right); a photo cannot be reordered or chosen as the thumbnail except by removing earlier ones.
+
+### 2026-12-29: Step 6a (moderation and admin backend)
+- Plan approved with the recommended choices: no separate "hide" flag (Rejected with a reason already hides a report from the public, decision D1), strict one-step moves, dashboard of counts, 30-day chart, average resolve time and role management, first admin via `createsuperuser`.
+- `reports/workflow.py`: the rules as data and pure functions. Forward chain Pending, Under review, Acknowledged, In progress, Resolved; Rejected from any open status; only an admin can reopen (to Under review). A note is required for a rejection and for a reopening (a small addition to the plan: the history is public, so a reopening should say why too).
+- `services.change_status` is the only code that changes a status. It reads the report again under a database lock and decides on that fresh row, writes the history row, sets or clears `resolved_at`. `POST /api/reports/{id}/status/` is a thin view over it. `permissions.allowed_next_statuses` tells the frontend which moves exist.
+- Moderation: `GET /api/moderation/reports/` (all reports, oldest first, filters and search) and `GET /api/moderation/summary/`. Admin: `GET /api/admin/stats/` and `GET/PATCH /api/admin/users/`. Role changes cannot be made on yourself, and a role change takes effect on the next request, even with an old token.
+- Tested outside Docker: 261 backend tests pass (194 + 67 new), `ruff` clean, no migration needed. A deliberate-breakage check (skipping steps allowed, moderator may reopen, no reason needed, stale copy trusted, `resolved_at` not cleared, history row not written, own role changeable) was caught by a test every time. A run against the live server with real logins confirmed the flow: citizen refused, moderator moves a report, skipping and missing-note refused, moderator refused on admin stats, admin promotes and the old token works as a moderator immediately.
+- A bug found by my own tests during this step: the view passed the field name `status` to a service that expected `new_status` (every call failed with 500 until fixed).
+- Known limitations: role changes are not logged anywhere yet (an audit log comes with hardening); moderators may change the status of their own reports; users cannot be deactivated from the app yet (Django admin can); `average_resolution_hours` counts only reports that have a `resolved_at`.

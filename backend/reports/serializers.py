@@ -6,9 +6,9 @@ from rest_framework import serializers
 
 from users.serializers import PublicUserSerializer
 
-from . import policies
+from . import policies, workflow
 from .images import process_image
-from .models import Category, Report, ReportImage, StatusHistory
+from .models import Category, Report, ReportImage, Status, StatusHistory
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -120,6 +120,13 @@ class ReportImagesAddSerializer(serializers.Serializer):
 
     def validate_images(self, uploads):
         return _process_uploads(uploads)
+
+
+class StatusChangeSerializer(serializers.Serializer):
+    """The body of POST /api/reports/{id}/status/. Which moves are allowed is decided in the service."""
+
+    status = serializers.ChoiceField(choices=Status.choices)
+    note = serializers.CharField(max_length=workflow.MAX_NOTE_LENGTH, required=False, allow_blank=True, default="")
 
 
 class ReportCreateSerializer(serializers.Serializer):

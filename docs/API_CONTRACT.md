@@ -152,16 +152,41 @@ Rules:
 
 ### Status workflow (Step 6)
 
+```
+Pending -> Under review -> Acknowledged -> In progress -> Resolved
+Rejected can be chosen from Pending, Under review, Acknowledged or In progress.
+Resolved and Rejected can only be reopened by an admin, back to Under review.
+```
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/reports/{id}/status/` | M (A for reopening) | Body: `{ "status": "UNDER_REVIEW", "note": "" }`. Returns the updated detail. Invalid transitions return 400 `{"status": ["Cannot move from PENDING to RESOLVED."]}`. A missing note on reject or reopen returns 400. |
-| GET | `/api/moderation/queue/` | M | Reports needing attention: PENDING and UNDER_REVIEW first, oldest first. Paginated. |
+| POST | `/api/reports/{id}/status/` | M (A for reopening) | JSON `{ "status": "UNDER_REVIEW", "note": "optional text, at most 500 characters" }`. Returns 200 and the whole updated report. |
 
-### Admin overview (Step 6)
+- Moderators move a report one step forward or reject it. Skipping steps, going backwards or "moving" to the same status returns 400 `{"status": ["A report that is Under review cannot move to Resolved. Allowed: Acknowledged or Rejected."]}`.
+- A `note` is required when rejecting and when reopening (400 `{"note": [...]}` if empty). The note is stored in the public history. Otherwise it is optional.
+- A moderator trying to reopen a Resolved or Rejected report gets 403 ("Only an admin can reopen..."). A citizen, the owner included, gets 403. Someone who cannot see the report gets 404.
+- Every change adds a row to `history` (old status, new status, who, note, when). `resolved_at` is set when the report becomes Resolved and cleared when it is reopened.
+- Two moderators acting at once are handled one after the other. The second one is judged against the status the first one left.
+- The report's `permissions` now also contains `allowed_next_statuses`, a list such as `["UNDER_REVIEW", "REJECTED"]` (empty if the caller may make no move). `can_change_status` is true only when that list is not empty. The frontend should show its choices from this list and never work out the rules itself.
+
+### Moderation queue (Step 6)
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/analytics/overview/` | M | `{ "total": 0, "by_status": { "PENDING": 0 }, "by_category": [ { "slug": "pothole", "count": 0 } ] }` |
+| GET | `/api/moderation/reports/` | M | Every report, including rejected ones, same objects as the report list. Oldest first by default (so the longest-waiting comes first). Params: `status`, `category`, `search` (title, description, address), `ordering` (`created_at`, `-created_at`, `updated_at`, `-updated_at`). Paginated. |
+| GET | `/api/moderation/summary/` | M | `{ "total": 19, "by_status": { "PENDING": 18, "UNDER_REVIEW": 1, "ACKNOWLEDGED": 0, "IN_PROGRESS": 0, "RESOLVED": 0, "REJECTED": 0 }, "oldest_pending_at": "2026-12-29T09:30:00Z" }`. All six statuses are always present. `oldest_pending_at` is null when nothing is pending. |
+
+### Admin dashboard and users (Step 6)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/admin/stats/` | A | Param `days` (1 to 90, default 30). Returns `total`, `by_status` (all six), `by_category` (every category, even with 0: `{slug, name, count}`), `days`, `per_day` (one `{date, count}` per day, oldest first, empty days included), `resolved_count`, `average_resolution_hours` (null if nothing is resolved yet) and `users` (`{total, citizen, moderator, admin}`). |
+| GET | `/api/admin/users/` | A | Paginated. Each user: `id, email, display_name, role, is_active, date_joined, reports_count`. Params: `search` (email, display name), `role`, `ordering` (`date_joined`, `email`). |
+| GET | `/api/admin/users/{id}/` | A | One user. |
+| PATCH | `/api/admin/users/{id}/` | A | Body `{ "role": "moderator" }`. Only the role can be changed. An admin cannot change their own role (403), which also means there is always at least one admin. The new role applies at once, even to a login token issued before. |
+
+- The first admin is made on the server with `createsuperuser`. Admins can then promote others here.
+- Moderators can open the queue and the summary but not the admin endpoints (403).
 
 ### Verification (Step 8)
 

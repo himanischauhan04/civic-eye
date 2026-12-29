@@ -85,7 +85,12 @@ def test_create_report_happy_path(api, user):
     assert body["images"][0]["url"].startswith("http://testserver/media/reports/")
     assert body["thumbnail"] == body["images"][0]["url"]
     assert [h["new_status"] for h in body["history"]] == ["PENDING"]
-    assert body["permissions"] == {"can_edit": True, "can_delete": True, "can_change_status": False}
+    assert body["permissions"] == {
+        "can_edit": True,
+        "can_delete": True,
+        "can_change_status": False,
+        "allowed_next_statuses": [],
+    }
 
 
 def test_location_is_stored_longitude_first(api, user):
@@ -304,7 +309,12 @@ def test_detail_shape_and_permissions(api, user, other_user, moderator):
     url = f"/api/reports/{report.id}/"
     body = api.get(url).data
     assert {"description", "images", "updated_at", "resolved_at", "history", "permissions"} <= set(body)
-    assert body["permissions"] == {"can_edit": False, "can_delete": False, "can_change_status": False}
+    assert body["permissions"] == {
+        "can_edit": False,
+        "can_delete": False,
+        "can_change_status": False,
+        "allowed_next_statuses": [],
+    }
     assert auth(api, user).get(url).data["permissions"]["can_edit"] is True
     assert auth(api, other_user).get(url).data["permissions"]["can_edit"] is False
     assert auth(api, moderator).get(url).data["permissions"]["can_change_status"] is True

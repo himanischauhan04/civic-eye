@@ -22,6 +22,7 @@ from .serializers import (
     ReportImagesAddSerializer,
     ReportListSerializer,
     ReportUpdateSerializer,
+    StatusChangeSerializer,
 )
 from .throttles import MapRateThrottle
 
@@ -96,6 +97,18 @@ class ReportViewSet(
             )
         services.delete_report(report)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"], url_path="status")
+    def change_status(self, request, pk=None):
+        """Moderators and admins move a report along the workflow. The response is the whole updated report."""
+        report = self.get_object()
+        if not request.user.is_moderator:
+            raise PermissionDenied("Only moderators and admins can change a report's status.")
+        serializer = StatusChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        services.change_status(report, request.user, data["status"], data["note"])
+        return Response(self._detail(report.pk))
 
     @action(detail=True, methods=["post"], url_path="images", parser_classes=[MultiPartParser, FormParser])
     def add_images(self, request, pk=None):
