@@ -60,6 +60,9 @@ export const reportsApi = {
   },
   /** Removes one photo (never the last). The answer is the whole updated report. */
   removeImage: (id: number, imageId: number) => api.delete<ReportDetail>(`/api/reports/${id}/images/${imageId}/`),
+  /** Moves a report to the next status. Moderators and admins only. The answer is the whole updated report. */
+  changeStatus: (id: number, status: ReportStatus, note: string) =>
+    api.post<ReportDetail>(`/api/reports/${id}/status/`, { status, note }),
   /** Pins inside a box. `bbox` is "minLng,minLat,maxLng,maxLat" (longitude first, like PostGIS). */
   map: (bbox: string, filters: MapFilters = {}) => {
     const params = filterParams(filters)

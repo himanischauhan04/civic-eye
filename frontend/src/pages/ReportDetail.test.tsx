@@ -30,7 +30,7 @@ function backend(report: Reply, extra: (url: string, init?: RequestInit) => Repl
   })
 }
 
-const OWNER = { can_edit: true, can_delete: true, can_change_status: false }
+const OWNER = { can_edit: true, can_delete: true, can_change_status: false, allowed_next_statuses: [] }
 
 describe('Report detail', () => {
   it('shows the report, its photos, location and history', async () => {
@@ -49,6 +49,20 @@ describe('Report detail', () => {
     expect(screen.getByText('Reported')).toBeInTheDocument() // first history entry
     expect(screen.getByAltText(/Photo 1 of 2/)).toHaveAttribute('src', 'http://localhost/media/a.jpg')
     expect(screen.getByRole('button', { name: 'Show photo 2' })).toBeInTheDocument()
+  })
+
+  it('waits for the login check before asking for the report (a rejected report is hidden from anonymous visitors)', async () => {
+    let loggedIn = false
+    backend({ status: 200, body: detail({ status: 'REJECTED' }) }, (url) => {
+      if (url === '/api/auth/me/') {
+        loggedIn = true
+        return { status: 200, body: USER }
+      }
+      if (url === '/api/reports/12/' && !loggedIn) return { status: 404, body: { detail: 'Not found.' } }
+    })
+    renderApp('/reports/12')
+    expect(await screen.findByRole('heading', { name: 'Pothole near college gate' })).toBeInTheDocument()
+    expect(screen.queryByText('Report not found')).not.toBeInTheDocument()
   })
 
   it('switches photos with the thumbnails', async () => {

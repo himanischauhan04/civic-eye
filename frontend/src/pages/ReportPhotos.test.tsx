@@ -15,7 +15,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const OWNER = { can_edit: true, can_delete: true, can_change_status: false }
+const OWNER = { can_edit: true, can_delete: true, can_change_status: false, allowed_next_statuses: [] }
 type Reply = { status: number; body?: unknown }
 
 const photo = (id: number) => ({ id, url: `http://localhost/media/p${id}.jpg`, position: id - 1 })

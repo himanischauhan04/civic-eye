@@ -78,6 +78,7 @@ export interface ReportPermissions {
   can_edit: boolean
   can_delete: boolean
   can_change_status: boolean
+  allowed_next_statuses: ReportStatus[]
 }
 
 export interface ReportDetail extends ReportSummary {
@@ -122,4 +123,33 @@ export interface NearbyReport extends ReportSummary {
 export interface MapExtent {
   count: number
   bbox: number[] | null
+}
+
+// ---- Moderation and admin (docs/API_CONTRACT.md, sections "Moderation" and "Admin") ----
+
+export interface ModerationSummary {
+  total: number
+  by_status: Record<ReportStatus, number>
+  oldest_pending_at: string | null
+}
+
+export interface AdminStats {
+  total: number
+  by_status: Record<ReportStatus, number>
+  by_category: { slug: string; name: string; count: number }[]
+  days: number
+  per_day: { date: string; count: number }[]
+  resolved_count: number
+  average_resolution_hours: number | null
+  users: { total: number; citizen: number; moderator: number; admin: number }
+}
+
+export interface AdminUser {
+  id: number
+  email: string
+  display_name: string
+  role: Role
+  is_active: boolean
+  date_joined: string
+  reports_count: number
 }

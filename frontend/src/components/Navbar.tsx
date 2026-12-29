@@ -1,6 +1,7 @@
 import { Eye, LogOut } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { hasRole } from '../types'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-2 py-1.5 text-sm font-medium transition-colors ${
@@ -34,7 +35,7 @@ export function Navbar() {
         </Link>
 
         {/* On phones this group wraps onto its own row under the logo; on larger screens it sits in the middle. */}
-        <div className="order-last flex w-full items-center gap-1 pb-2 md:order-none md:w-auto md:flex-1 md:px-4 md:pb-0">
+        <div className="order-last flex w-full flex-wrap items-center gap-x-1 gap-y-1 pb-2 md:order-none md:w-auto md:flex-1 md:px-4 md:pb-0">
           <NavLink to="/reports" end className={linkClass}>
             Reports
           </NavLink>
@@ -44,6 +45,16 @@ export function Navbar() {
           {user && (
             <NavLink to="/my-reports" className={linkClass}>
               My reports
+            </NavLink>
+          )}
+          {hasRole(user, 'moderator') && (
+            <NavLink to="/moderation" className={linkClass}>
+              Moderation
+            </NavLink>
+          )}
+          {hasRole(user, 'admin') && (
+            <NavLink to="/admin" className={linkClass}>
+              Admin
             </NavLink>
           )}
           <Link

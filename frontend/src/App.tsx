@@ -1,16 +1,22 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
+import { PageMessage } from './components/PageMessage'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Account } from './pages/Account'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
 import { MapPage } from './pages/MapPage'
+import { ModerationPage } from './pages/ModerationPage'
 import { NewReport } from './pages/NewReport'
 import { NotFound } from './pages/NotFound'
 import { Register } from './pages/Register'
 import { ReportDetail } from './pages/ReportDetail'
 import { ReportsList } from './pages/ReportsList'
+
+// The admin page is the only one that needs the chart library (Recharts), so it loads on demand.
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard })))
 
 export default function App() {
   return (
@@ -31,7 +37,19 @@ export default function App() {
               <Route path="my-reports" element={<ReportsList mine />} />
               <Route path="account" element={<Account />} />
             </Route>
-            {/* Ready for Step 6: <Route element={<ProtectedRoute minimumRole="moderator" />}> ... */}
+            <Route element={<ProtectedRoute minimumRole="moderator" />}>
+              <Route path="moderation" element={<ModerationPage />} />
+            </Route>
+            <Route element={<ProtectedRoute minimumRole="admin" />}>
+              <Route
+                path="admin"
+                element={
+                  <Suspense fallback={<PageMessage title="Loading..." />}>
+                    <AdminDashboard />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

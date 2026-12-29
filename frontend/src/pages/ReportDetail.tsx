@@ -7,11 +7,13 @@ import { MiniMap } from '../components/MiniMap'
 import { PhotoManager } from '../components/PhotoManager'
 import { primaryButton, SelectField, secondaryButton, TextAreaField } from '../components/FormControls'
 import { PageMessage } from '../components/PageMessage'
+import { StatusPanel } from '../components/StatusPanel'
 import { StatusBadge } from '../components/StatusBadge'
+import { useAuth } from '../auth/context'
 import { ApiError, describeError } from '../lib/api'
 import { formatCoordinates, formatDate, formatDateTime } from '../lib/format'
 import { reportsApi } from '../lib/reports'
-import { STATUS_LABELS, type Category, type ReportDetail as Report } from '../types'
+import { hasRole, STATUS_LABELS, type Category, type ReportDetail as Report } from '../types'
 
 function Gallery({ report }: { report: Report }) {
   const [index, setIndex] = useState(0)
@@ -181,6 +183,7 @@ function EditForm({
 export function ReportDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user, loading: authLoading } = useAuth()
   // The latest answer, tagged with the report id it belongs to.
   const [loaded, setLoaded] = useState<{
     id: string
@@ -192,7 +195,12 @@ export function ReportDetail() {
   const [deleting, setDeleting] = useState(false)
   const [actionError, setActionError] = useState('')
 
+  const userId = user?.id ?? null
+
+  // Wait until we know who is logged in: a rejected report is hidden from anonymous visitors, so asking
+  // before the session is restored would wrongly say "not found" to its owner or a moderator.
   useEffect(() => {
+    if (authLoading) return
     let cancelled = false
     const wanted = id ?? ''
     reportsApi
@@ -209,11 +217,11 @@ export function ReportDetail() {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, authLoading, userId])
 
   const report = loaded && loaded.id === (id ?? '') ? loaded.report : null
   const failure = loaded && loaded.id === (id ?? '') ? loaded.failure : null
-  const isLoading = !loaded || loaded.id !== (id ?? '')
+  const isLoading = authLoading || !loaded || loaded.id !== (id ?? '')
 
   async function handleDelete() {
     if (!report) return
@@ -388,6 +396,12 @@ export function ReportDetail() {
               See on the full map
             </Link>
           </section>
+          <StatusPanel
+            key={report.status}
+            report={report}
+            isStaff={hasRole(user, 'moderator')}
+            onChanged={(r) => setLoaded({ id: id ?? '', report: r, failure: null })}
+          />
           <History report={report} />
         </aside>
       </div>

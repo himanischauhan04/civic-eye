@@ -71,7 +71,7 @@ export function detail(overrides: Record<string, unknown> = {}) {
         changed_at: '2026-12-27T09:30:00Z',
       },
     ],
-    permissions: { can_edit: false, can_delete: false, can_change_status: false },
+    permissions: { can_edit: false, can_delete: false, can_change_status: false, allowed_next_statuses: [] },
     ...overrides,
   }
 }
