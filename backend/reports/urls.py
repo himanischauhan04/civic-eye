@@ -1,6 +1,14 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .community_views import (
+    CommentDetailView,
+    CommentHideView,
+    CommentListCreateView,
+    EvidenceListView,
+    FollowView,
+    VoteView,
+)
 from .moderation_views import ModerationQueueView, ModerationSummaryView
 from .views import CategoryListView, ReportViewSet
 
@@ -12,5 +20,12 @@ urlpatterns = [
     path("categories/", CategoryListView.as_view()),
     path("moderation/reports/", ModerationQueueView.as_view()),
     path("moderation/summary/", ModerationSummaryView.as_view()),
+    path("reports/<int:report_id>/vote/", VoteView.as_view()),
+    path("reports/<int:report_id>/evidence/", EvidenceListView.as_view()),
+    path("reports/<int:report_id>/comments/", CommentListCreateView.as_view()),
+    path("reports/<int:report_id>/follow/", FollowView.as_view()),
+    path("comments/<int:comment_id>/", CommentDetailView.as_view()),
+    path("comments/<int:comment_id>/hide/", CommentHideView.as_view(hidden=True)),
+    path("comments/<int:comment_id>/unhide/", CommentHideView.as_view(hidden=False)),
     *router.urls,
 ]

@@ -131,6 +131,8 @@ CSRF_TRUSTED_ORIGINS = [
 # Photos
 MAX_IMAGES_PER_REPORT = 5
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_PROOF_IMAGES = 3  # on one vote or one comment
+MAX_COMMENT_LENGTH = 1000
 MAX_REPORTS_PER_DAY = 10
 
 REST_FRAMEWORK = {
@@ -148,6 +150,10 @@ REST_FRAMEWORK = {
         "auth": "10/min",  # register and login: slows password guessing
         "refresh": "60/min",
         "map": "300/min",  # map panning is chatty
+        # Per logged-in person, writes only (see reports/throttles.py).
+        "vote": "60/hour",
+        "comment": "30/hour",
+        "follow": "60/hour",
     },
 }
 

@@ -114,3 +114,104 @@ class StatusHistory(models.Model):
 
     def __str__(self):
         return f"Report {self.report_id}: {self.old_status or '-'} -> {self.new_status}"
+
+
+# ---------- community: votes, comments, follows, proof photos (Step 8) ----------
+
+
+class VoteKind(models.TextChoices):
+    STILL_EXISTS = "STILL_EXISTS", "Still exists"
+    ALREADY_FIXED = "ALREADY_FIXED", "Already fixed"
+    INCORRECT = "INCORRECT", "Incorrect"
+
+
+class Vote(models.Model):
+    """One person's verdict on one report. Evidence only: a vote never changes the report's status."""
+
+    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="votes")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="votes")
+    kind = models.CharField(max_length=20, choices=VoteKind.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]
+        constraints = [
+            # The database itself guarantees "one vote per person per report", even if two requests race.
+            models.UniqueConstraint(fields=["report", "user"], name="vote_one_per_user_per_report"),
+            models.CheckConstraint(condition=Q(kind__in=VoteKind.values), name="vote_kind_valid"),
+        ]
+        indexes = [models.Index(fields=["report", "kind"], name="vote_report_kind_idx")]
+
+    def __str__(self):
+        return f"{self.user_id} says {self.kind} on report {self.report_id}"
+
+
+class Comment(models.Model):
+    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="comments")
+    # PROTECT, like Report.reporter: a person with comments cannot be deleted by accident.
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="comments")
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Moderators hide a comment instead of deleting it, so there is a record and it can be restored.
+    is_hidden = models.BooleanField(default=False)
+    hidden_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    hidden_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [models.Index(fields=["report", "created_at"], name="comment_report_created_idx")]
+
+    def __str__(self):
+        return f"Comment {self.pk} on report {self.report_id}"
+
+
+class Follow(models.Model):
+    """ "Tell me when something happens to this report." Notifications arrive in a later step; for now it is a list."""
+
+    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="follows")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="follows")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["report", "user"], name="follow_one_per_user_per_report")]
+
+    def __str__(self):
+        return f"{self.user_id} follows report {self.report_id}"
+
+
+def proof_image_path(instance, filename):
+    extension = Path(filename).suffix.lower()
+    now = timezone.now()
+    return f"proof/{now:%Y/%m}/{uuid.uuid4().hex}{extension}"
+
+
+class ProofImage(models.Model):
+    """A photo attached to a vote OR a comment (never both, never neither: see the constraint)."""
+
+    vote = models.ForeignKey(Vote, null=True, blank=True, on_delete=models.CASCADE, related_name="images")
+    comment = models.ForeignKey(Comment, null=True, blank=True, on_delete=models.CASCADE, related_name="images")
+    image = models.ImageField(upload_to=proof_image_path)
+    position = models.PositiveSmallIntegerField()
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(vote__isnull=False) & Q(comment__isnull=True))
+                | (Q(vote__isnull=True) & Q(comment__isnull=False)),
+                name="proofimage_exactly_one_parent",
+            ),
+            models.UniqueConstraint(
+                fields=["vote", "position"], condition=Q(vote__isnull=False), name="proof_vote_position"
+            ),
+            models.UniqueConstraint(
+                fields=["comment", "position"], condition=Q(comment__isnull=False), name="proof_comment_position"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Proof photo {self.pk}"

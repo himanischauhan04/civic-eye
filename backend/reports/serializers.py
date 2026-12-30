@@ -8,7 +8,7 @@ from users.serializers import PublicUserSerializer
 
 from . import policies, workflow
 from .images import process_image
-from .models import Category, Report, ReportImage, Status, StatusHistory
+from .models import Category, Comment, ProofImage, Report, ReportImage, Status, StatusHistory, Vote, VoteKind
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -39,13 +39,23 @@ class ReportListSerializer(serializers.ModelSerializer):
     latitude = serializers.SerializerMethodField()
     longitude = serializers.SerializerMethodField()
     thumbnail = serializers.SerializerMethodField()
+    vote_counts = serializers.SerializerMethodField()
+    comments_count = serializers.IntegerField(source="comments_visible", read_only=True)
 
     class Meta:
         model = Report
         fields = [
             "id", "title", "category", "status", "latitude", "longitude",
-            "address", "thumbnail", "reporter", "created_at",
+            "address", "thumbnail", "reporter", "created_at", "vote_counts", "comments_count",
         ]  # fmt: skip
+
+    def get_vote_counts(self, report):
+        # Filled in by selectors.base_queryset(): the numbers come from the same query as the report itself.
+        return {
+            VoteKind.STILL_EXISTS: report.votes_still_exists,
+            VoteKind.ALREADY_FIXED: report.votes_already_fixed,
+            VoteKind.INCORRECT: report.votes_incorrect,
+        }
 
     def get_latitude(self, report):
         return report.latitude
@@ -66,6 +76,7 @@ class ReportDetailSerializer(ReportListSerializer):
     images = ReportImageSerializer(many=True, read_only=True)
     history = StatusHistorySerializer(many=True, read_only=True)
     permissions = serializers.SerializerMethodField()
+    community = serializers.SerializerMethodField()
 
     class Meta(ReportListSerializer.Meta):
         fields = [
@@ -76,7 +87,26 @@ class ReportDetailSerializer(ReportListSerializer):
             "resolved_at",
             "history",
             "permissions",
+            "community",
         ]
+
+    def get_community(self, report):
+        """What THIS person can do with votes, comments and follows, plus their own vote."""
+        user = self.context["request"].user
+        my_vote = None
+        is_following = False
+        if user.is_authenticated:
+            vote = Vote.objects.filter(report=report, user=user).prefetch_related("images").first()
+            my_vote = VoteSerializer(vote, context=self.context).data if vote else None
+            is_following = report.follows.filter(user=user).exists()
+        return {
+            "can_vote": policies.can_vote(report, user),
+            "can_comment": policies.can_comment(report, user),
+            "can_follow": policies.can_follow(report, user),
+            "my_vote": my_vote,
+            "is_following": is_following,
+            "followers_count": report.follows.count(),
+        }
 
     def get_permissions(self, report):
         return policies.permissions_for(report, self.context["request"].user)
@@ -244,3 +274,98 @@ class NearbyQuerySerializer(serializers.Serializer):
     radius = serializers.FloatField(
         required=False, default=1000, min_value=1, max_value=MAX_RADIUS_M, validators=[_finite]
     )
+
+
+# ---------- community (Step 8) ----------
+
+
+class ProofImageSerializer(serializers.ModelSerializer):
+    url = serializers.ImageField(source="image", read_only=True)
+
+    class Meta:
+        model = ProofImage
+        fields = ["id", "url", "position"]
+
+
+class VoteSerializer(serializers.ModelSerializer):
+    user = PublicUserSerializer(read_only=True)
+    images = ProofImageSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Vote
+        fields = ["id", "kind", "user", "images", "created_at", "updated_at"]
+
+
+def _optional_photos():
+    return serializers.ListField(
+        child=serializers.FileField(),
+        required=False,
+        max_length=settings.MAX_PROOF_IMAGES,
+        error_messages={
+            "max_length": f"At most {settings.MAX_PROOF_IMAGES} photos.",
+            "not_a_list": "Send the photos as several `images` fields.",
+        },
+    )
+
+
+class VoteInputSerializer(serializers.Serializer):
+    """The body of PUT /api/reports/{id}/vote/. Photos are optional."""
+
+    kind = serializers.ChoiceField(choices=VoteKind.choices)
+    images = _optional_photos()
+
+    def validate_images(self, uploads):
+        return _process_uploads(uploads)
+
+
+class CommentInputSerializer(serializers.Serializer):
+    body = serializers.CharField(max_length=settings.MAX_COMMENT_LENGTH, trim_whitespace=True)
+    images = _optional_photos()
+
+    def validate_images(self, uploads):
+        return _process_uploads(uploads)
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    """A hidden comment shows only a placeholder flag to everyone except moderators and admins."""
+
+    author = PublicUserSerializer(read_only=True)
+    body = serializers.SerializerMethodField()
+    images = serializers.SerializerMethodField()
+    hidden_by = serializers.SerializerMethodField()
+    permissions = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Comment
+        fields = ["id", "author", "body", "is_hidden", "hidden_at", "hidden_by", "images", "created_at", "permissions"]
+
+    def _staff(self):
+        return policies.can_hide_comment(self.context["request"].user)
+
+    def get_body(self, comment):
+        return "" if comment.is_hidden and not self._staff() else comment.body
+
+    def get_images(self, comment):
+        if comment.is_hidden and not self._staff():
+            return []
+        return ProofImageSerializer(comment.images.all(), many=True, context=self.context).data
+
+    def get_hidden_by(self, comment):
+        if not (comment.is_hidden and self._staff()) or comment.hidden_by is None:
+            return None
+        return PublicUserSerializer(comment.hidden_by).data
+
+    def to_representation(self, comment):
+        data = super().to_representation(comment)
+        if not self._staff():
+            data.pop("hidden_at", None)
+            data["hidden_at"] = None
+        return data
+
+    def get_permissions(self, comment):
+        user = self.context["request"].user
+        return {
+            "can_delete": policies.can_delete_comment(comment, user),
+            "can_hide": policies.can_hide_comment(user) and not comment.is_hidden,
+            "can_unhide": policies.can_hide_comment(user) and comment.is_hidden,
+        }

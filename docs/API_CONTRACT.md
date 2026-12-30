@@ -49,7 +49,7 @@ These are the only valid values. The frontend mirrors them in `types/`. Values a
 |---|---|
 | Report status | `PENDING`, `UNDER_REVIEW`, `ACKNOWLEDGED`, `IN_PROGRESS`, `RESOLVED`, `REJECTED` |
 | User role | `citizen`, `moderator`, `admin` |
-| Verification type | `STILL_EXISTS`, `ALREADY_FIXED`, `INCORRECT` |
+| Vote kind | `STILL_EXISTS`, `ALREADY_FIXED`, `INCORRECT` |
 | Notification kind | `STATUS_CHANGED`, `NEW_VERIFICATION`, `NEW_COMMENT`, `REPORT_RESOLVED` |
 | Duplicate action | `confirm`, `dismiss` |
 
@@ -82,11 +82,14 @@ Allowed status transitions are defined in `REQUIREMENTS.md` section 6.
   "id": 12, "title": "Pothole near college gate", "category": { "id": 1, "name": "Pothole", "slug": "pothole", "icon": "construction" },
   "status": "PENDING", "latitude": 15.4909, "longitude": 73.8278, "address": "NIT Goa Road",
   "thumbnail": "https://.../reports/2026/12/ab12.jpg", "reporter": { "id": 7, "display_name": "Asha" },
-  "created_at": "2026-12-27T09:30:00Z"
+  "created_at": "2026-12-27T09:30:00Z",
+  "vote_counts": { "STILL_EXISTS": 4, "ALREADY_FIXED": 1, "INCORRECT": 0 }, "comments_count": 3
 }
 ```
 
-**Report** (detail) adds: `description`, `images` (list of `{ "id", "url", "position" }`), `updated_at`, `resolved_at`, `history` (list of status history items), and `permissions` (`{ "can_edit": true, "can_delete": true, "can_change_status": false }` computed for the current user, so the frontend does not guess).
+**Report** (detail) adds: `description`, `images` (list of `{ "id", "url", "position" }`), `updated_at`, `resolved_at`, `history` (list of status history items), and `permissions` (`{ "can_edit": true, "can_delete": true, "can_change_status": false }` computed for the current user, so the frontend does not guess), and `community` (see below).
+
+`community`, computed for the current user: `{ "can_vote": true, "can_comment": true, "can_follow": true, "my_vote": null or a vote object, "is_following": false, "followers_count": 3 }`. `can_vote` is false for the reporter, logged-out visitors and Rejected reports; `can_comment` is false for logged-out visitors and Rejected reports.
 
 **StatusHistoryItem**
 
@@ -188,23 +191,54 @@ Resolved and Rejected can only be reopened by an admin, back to Under review.
 - The first admin is made on the server with `createsuperuser`. Admins can then promote others here.
 - Moderators can open the queue and the summary but not the admin endpoints (403).
 
-### Verification (Step 8)
+### Votes and evidence photos (Step 8)
+
+A vote is **evidence only**: it never changes a report's status. Moderators read the counts and decide.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| PUT | `/api/reports/{id}/verification/` | U | Body: `{ "verification_type": "STILL_EXISTS" }`. Creates or changes the user's vote. Returns the summary. Voting on your own report returns 403. |
-| DELETE | `/api/reports/{id}/verification/` | U | Withdraws the user's vote. 204. |
-| GET | `/api/reports/{id}/verification/` | P | Summary: `{ "still_exists": 4, "already_fixed": 1, "incorrect": 0, "my_vote": "STILL_EXISTS" }` (`my_vote` is null when logged out). |
+| PUT | `/api/reports/{id}/vote/` | U | Sets or changes MY vote. Multipart or JSON: `kind` (`STILL_EXISTS`, `ALREADY_FIXED` or `INCORRECT`) and optional `images` (up to 3 files). Returns 200 and the vote `{ id, kind, user, images: [{id, url, position}], created_at, updated_at }`. |
+| DELETE | `/api/reports/{id}/vote/` | U | Withdraws my vote and its photos. 204, also when there was none. |
+| GET | `/api/reports/{id}/evidence/` | P | Paginated list of the votes that came with photos, newest first (same vote objects). |
 
-### Comments and follow (Step 8)
+- One vote per person per report (the database enforces it). Voting again changes the verdict.
+- Photos sent with a vote are **added** (at most 3 in total, else 400 `{"images": [...]}`). If the new verdict is **different** from the old one, the old photos are removed first, because they were proof of the old claim. To remove photos and keep the verdict, withdraw and vote again.
+- Photos follow the report photo rules: JPEG, PNG or WebP judged by content, at most 5 MB each, re-encoded (EXIF removed), random file names, deleted from storage after the database change commits. Any bad file refuses the whole request and nothing is saved.
+- 403 if you are the reporter ("You cannot verify your own report.") or the report is Rejected. 401 if logged out. 404 if you cannot see the report. Votes are open on every other status, Resolved included.
+- Limit: 60 votes (writes) per hour per person, 429 beyond that.
+
+### Comments (Step 8)
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/reports/{id}/comments/` | P | Paginated, oldest first, hidden comments omitted. |
-| POST | `/api/reports/{id}/comments/` | U | Body: `{ "text": "..." }`. |
-| POST | `/api/comments/{id}/hide/` | M | Hides a comment. |
-| PUT | `/api/reports/{id}/follow/` | U | Follow. 204. |
-| DELETE | `/api/reports/{id}/follow/` | U | Unfollow. 204. |
+| GET | `/api/reports/{id}/comments/` | P | Paginated, oldest first. |
+| POST | `/api/reports/{id}/comments/` | U | Multipart or JSON: `body` (1 to 1000 characters, trimmed) and optional `images` (up to 3). Returns 201 and the comment. The author starts following the report. |
+| DELETE | `/api/comments/{id}/` | author | Deletes my own comment and its photo files. 204. Nobody else can delete (403), moderators hide instead. |
+| POST | `/api/comments/{id}/hide/` | M | Hides a comment. Returns the comment. Repeating it changes nothing. |
+| POST | `/api/comments/{id}/unhide/` | M | Restores it. |
+
+Comment object:
+
+```json
+{ "id": 4, "author": { "id": 9, "display_name": "Ravi" }, "body": "Same problem here.", "is_hidden": false,
+  "hidden_at": null, "hidden_by": null, "images": [], "created_at": "2026-12-30T09:00:00Z",
+  "permissions": { "can_delete": false, "can_hide": true, "can_unhide": false } }
+```
+
+- A hidden comment reaches everyone except moderators and admins as `"is_hidden": true, "body": "", "images": [], "hidden_at": null, "hidden_by": null`. The frontend shows "Hidden by a moderator". Staff still see the text, the photos, and who hid it.
+- Hidden comments are not counted in `comments_count`.
+- 403 on a Rejected report. 404 if you cannot see the report. Limit: 30 comment writes per hour per person, 429 beyond that.
+
+### Follow (Step 8)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| PUT | `/api/reports/{id}/follow/` | U | Follow. Returns `{ "is_following": true, "followers_count": 3 }`. Safe to repeat. |
+| DELETE | `/api/reports/{id}/follow/` | U | Unfollow. Same answer shape. Safe to repeat. |
+| GET | `/api/reports/?following=true` | U | The reports I follow (401 when logged out). |
+
+- You follow your own report from the moment you create it, and any report you comment on. Following needs only a visible report (a Rejected one included). Notifications for followers arrive in Step 11.
+- Limit: 60 follow writes per hour per person.
 
 ### Duplicates (Step 9)
 

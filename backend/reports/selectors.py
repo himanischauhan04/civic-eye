@@ -3,14 +3,28 @@
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point, Polygon
 from django.contrib.gis.measure import D
-from django.db.models import Prefetch, Q
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Value
+from django.db.models.functions import Coalesce
 
-from .models import Report, ReportImage, Status, StatusHistory
+from .models import Comment, Report, ReportImage, Status, StatusHistory, Vote, VoteKind
+
+
+def _count(model, **filters):
+    """A correlated 'how many rows point at this report' number. A subquery (not a join) so counts never multiply."""
+    rows = model.objects.filter(report=OuterRef("pk"), **filters).order_by().values("report").annotate(n=Count("pk"))
+    return Coalesce(Subquery(rows.values("n"), output_field=IntegerField()), Value(0))
 
 
 def base_queryset():
-    return Report.objects.select_related("category", "reporter").prefetch_related(
-        Prefetch("images", queryset=ReportImage.objects.order_by("position")),
+    return (
+        Report.objects.select_related("category", "reporter")
+        .prefetch_related(Prefetch("images", queryset=ReportImage.objects.order_by("position")))
+        .annotate(
+            votes_still_exists=_count(Vote, kind=VoteKind.STILL_EXISTS),
+            votes_already_fixed=_count(Vote, kind=VoteKind.ALREADY_FIXED),
+            votes_incorrect=_count(Vote, kind=VoteKind.INCORRECT),
+            comments_visible=_count(Comment, is_hidden=False),
+        )
     )
 
 

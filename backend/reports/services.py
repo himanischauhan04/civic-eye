@@ -6,11 +6,12 @@ from django.conf import settings
 from django.contrib.gis.geos import Point
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
 
 from . import policies, workflow
-from .models import Report, ReportImage, Status, StatusHistory
+from .models import Follow, ProofImage, Report, ReportImage, Status, StatusHistory
 
 
 def enforce_daily_limit(user):
@@ -46,6 +47,7 @@ def create_report(*, user, title, description, category, latitude, longitude, ad
             image=ContentFile(processed.data, name=f"photo{processed.extension}"),
         )
     StatusHistory.objects.create(report=report, old_status="", new_status=Status.PENDING, changed_by=user)
+    Follow.objects.create(report=report, user=user)  # you follow your own report from the start
     return report
 
 
@@ -59,6 +61,9 @@ def update_report(report, **fields):
 @transaction.atomic
 def delete_report(report):
     storage_names = [(image.image.storage, image.image.name) for image in report.images.all()]
+    # Votes and comments go with the report, and so do THEIR photos: collect those files too, or they stay behind.
+    proof = ProofImage.objects.filter(Q(vote__report=report) | Q(comment__report=report))
+    storage_names += [(image.image.storage, image.image.name) for image in proof]
     report.delete()
 
     def remove_files():

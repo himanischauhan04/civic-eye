@@ -210,6 +210,7 @@ def test_list_is_public_paginated_and_newest_first(api, user):
     item = r.data["results"][0]
     assert set(item) == {
         "id", "title", "category", "status", "latitude", "longitude", "address", "thumbnail", "reporter", "created_at",
+        "vote_counts", "comments_count",
     }  # fmt: skip
     assert "description" not in item  # the list is the short form
 
