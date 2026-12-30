@@ -248,5 +248,8 @@ def test_planner_can_use_the_index_for_the_map_and_for_nearby(user):
     with connection.cursor() as cursor:
         cursor.execute("SET LOCAL enable_seqscan = off")  # with so few rows Postgres would otherwise skip the index
     box = (LNG - 1, LAT - 1, LNG + 1, LAT + 1)
-    assert "reports_report_location" in map_markers(AnonymousUser(), box).explain()
-    assert "reports_report_location" in reports_near(AnonymousUser(), LAT, LNG, 500).explain()
+    # The question is whether the SPATIAL filter can use the GiST index. The "newest first" / "nearest first" sorting
+    # is removed here: with a handful of rows Postgres may legitimately walk a different index to get the order,
+    # and which one it picks depends on table statistics that vary from run to run (this test was flaky because of it).
+    assert "reports_report_location" in map_markers(AnonymousUser(), box).order_by().explain()
+    assert "reports_report_location" in reports_near(AnonymousUser(), LAT, LNG, 500).order_by().explain()

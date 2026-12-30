@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatAge } from '../lib/format'
 import { resetApiState } from '../lib/api'
 import { CATEGORIES, detail, mockFetch, page, summary, USER } from '../test/helpers'
@@ -8,6 +8,12 @@ import { resetMap } from '../test/mockLeaflet'
 import { renderApp } from '../test/renderApp'
 
 vi.mock('react-leaflet', async () => (await import('../test/mockLeaflet')).reactLeafletMock)
+
+// The admin page loads on demand (with the chart library). Load it once up front so the first test that
+// opens it does not pay for compiling Recharts inside its own 5-second limit.
+beforeAll(async () => {
+  await import('./AdminDashboard')
+}, 60_000)
 
 beforeEach(() => {
   resetMap()
@@ -227,7 +233,7 @@ describe('Admin dashboard', () => {
   it('shows the numbers and the people table', async () => {
     backend(ADMIN)
     renderApp('/admin')
-    expect(await screen.findByText('Total reports', {}, { timeout: 10000 })).toBeInTheDocument()
+    expect(await screen.findByText('Total reports')).toBeInTheDocument()
     expect(screen.getByText('30.0 hours')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Bar chart of new reports per day/ })).toBeInTheDocument()
     expect(await screen.findByText('Chandra')).toBeInTheDocument()

@@ -18,6 +18,7 @@ A community-powered civic issue reporting and tracking platform. Citizens report
 - [API contract](docs/API_CONTRACT.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Development log](docs/DEVELOPMENT_LOG.md)
+- [Deployment](docs/DEPLOYMENT.md)
 
 ## Running the project
 
