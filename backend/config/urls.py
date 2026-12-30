@@ -14,5 +14,5 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    # In development Django serves uploaded photos itself. Production uses cloud storage (Step 7).
+    # In development Django serves uploaded photos itself. Production uses Cloudinary (config/storage.py).
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

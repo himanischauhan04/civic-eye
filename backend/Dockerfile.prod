@@ -1,0 +1,30 @@
+# Production image (used by Render). The development image is Dockerfile.
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# GeoDjango needs these C libraries (GDAL, GEOS, PROJ).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gdal-bin libgdal-dev libgeos-dev libproj-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+# Collect the admin's CSS/JS into one folder that WhiteNoise serves. The values below exist only for this
+# build step (Django needs some settings to start); the real secrets come from the host at run time.
+RUN DJANGO_SECRET_KEY=build-only DATABASE_URL=postgres://build:build@localhost/build \
+    python manage.py collectstatic --noinput
+
+# Do not run as root inside the container.
+RUN useradd --create-home appuser && chown -R appuser /app
+USER appuser
+
+# Update the database tables, then start the web server. One process with 4 threads: the rate limiter keeps
+# its counters in memory, so a single process keeps the counts correct (and fits the free tier's memory).
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 4 --timeout 60 --access-logfile -"]

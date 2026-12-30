@@ -4,7 +4,13 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from .dburl import database_from_url
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def env_bool(name, default):
+    return env(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 
 def env(name, default=None):
@@ -15,8 +21,11 @@ def env(name, default=None):
 
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")
-DEBUG = env("DJANGO_DEBUG", "False").lower() == "true"
+DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+# Render tells every service its own public host name; allow it without anyone having to type it.
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -36,6 +45,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves the admin's CSS/JS in production
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -64,16 +74,20 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.contrib.gis.db.backends.postgis",
-        "NAME": env("POSTGRES_DB"),
-        "USER": env("POSTGRES_USER"),
-        "PASSWORD": env("POSTGRES_PASSWORD"),
-        "HOST": env("POSTGRES_HOST", "db"),
-        "PORT": env("POSTGRES_PORT", "5432"),
+# Hosted databases (Neon, Render) give one DATABASE_URL. Locally we keep using the separate POSTGRES_* values.
+if os.environ.get("DATABASE_URL"):
+    DATABASES = {"default": database_from_url(os.environ["DATABASE_URL"])}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.contrib.gis.db.backends.postgis",
+            "NAME": env("POSTGRES_DB"),
+            "USER": env("POSTGRES_USER"),
+            "PASSWORD": env("POSTGRES_PASSWORD"),
+            "HOST": env("POSTGRES_HOST", "db"),
+            "PORT": env("POSTGRES_PORT", "5432"),
+        }
     }
-}
 
 AUTH_USER_MODEL = "users.User"
 
@@ -94,12 +108,25 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Photos: on disk while developing, on Cloudinary when CLOUDINARY_URL is set (production).
+STORAGES = {
+    "default": {
+        "BACKEND": "config.storage.CloudinaryStorage"
+        if os.environ.get("CLOUDINARY_URL")
+        else "django.core.files.storage.FileSystemStorage"
+    },
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = [o.strip() for o in env("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 CORS_ALLOW_CREDENTIALS = True
 
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+# The browser's Origin is the website's address (for example https://civiceye.vercel.app), not the API's.
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in env("CSRF_TRUSTED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS)).split(",") if o.strip()
+]
 
 # Photos
 MAX_IMAGES_PER_REPORT = 5
@@ -112,6 +139,10 @@ REST_FRAMEWORK = {
     # Secure by default: every endpoint needs a login unless it says otherwise.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
+    # How many proxies sit between the internet and Django (Vercel, Render's load balancer...). The rate limiter
+    # reads the visitor's address that many places from the END of X-Forwarded-For, which a visitor cannot fake.
+    # 0 = no proxy (development). Wrong values either share one limit between everybody or let people dodge it.
+    "NUM_PROXIES": int(env("NUM_PROXIES", "0")),
     "DEFAULT_THROTTLE_RATES": {
         "anon": "100/min",
         "auth": "10/min",  # register and login: slows password guessing
@@ -134,3 +165,28 @@ REFRESH_COOKIE_NAME = "refresh_token"
 REFRESH_COOKIE_PATH = "/api/auth/"
 REFRESH_COOKIE_SAMESITE = "Lax"
 REFRESH_COOKIE_SECURE = not DEBUG  # HTTPS only in production
+
+# ---- Production security (only when DEBUG is off) ----
+# Render's load balancer ends HTTPS and tells Django, in this header, which protocol the visitor used.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", not DEBUG)
+SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]  # the host's own health check speaks plain HTTP
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_HSTS_SECONDS = int(env("DJANGO_HSTS_SECONDS", "0" if DEBUG else "3600"))  # raise once HTTPS is proven
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+# Two advisory HSTS options left off on purpose: "include subdomains" would also bind onrender.com / vercel.app,
+# which we do not own, and "preload" is permanent once browsers ship the list. Revisit with a custom domain.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
+# Shows the visitor's address as the rate limiter sees it on /api/health/. Only for the first deploy.
+HEALTH_SHOW_NETWORK_INFO = env_bool("HEALTH_SHOW_NETWORK_INFO", False)
+
+# Host logs are just the console.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", "INFO")},
+}
