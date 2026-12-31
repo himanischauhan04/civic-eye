@@ -134,8 +134,16 @@ EMAIL_CODE_MAX_ATTEMPTS = 5  # wrong guesses before a code is dead (a 6-digit co
 EMAIL_CODE_RESEND_SECONDS = 60
 EMAIL_CODE_MAX_PER_HOUR = 5  # per account and purpose
 
-# Sending: real SMTP when EMAIL_HOST is set (Brevo or Gmail), otherwise the code is printed in the server console.
-if os.environ.get("EMAIL_HOST"):
+# Sending, in this order of preference:
+#  1. BREVO_API_KEY set -> Brevo's HTTPS API (works on Render's free tier, which blocks SMTP ports 25/465/587)
+#  2. EMAIL_HOST set    -> normal SMTP (fine on a paid host or your own computer)
+#  3. neither           -> the email is printed in the server console (development)
+BREVO_API_KEY = env("BREVO_API_KEY", "")
+BREVO_API_URL = env("BREVO_API_URL", "https://api.brevo.com/v3/smtp/email")
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "config.brevo_backend.BrevoEmailBackend"
+    EMAIL_TIMEOUT = 10
+elif os.environ.get("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.environ["EMAIL_HOST"]
     EMAIL_PORT = int(env("EMAIL_PORT", "587"))

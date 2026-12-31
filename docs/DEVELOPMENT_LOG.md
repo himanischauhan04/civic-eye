@@ -207,3 +207,11 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Chromium against the real 9a backend (codes read from the console mail backend) at 390 px: sign-up, wrong code message, right code logs in, forgot, weak password refused, reset, login with the new password, unverified login lands on the code screen with the notice, no sideways scroll, no page errors. (A test script race with React Router's transition looked like a bug for a while: Playwright typed into the old page during the route change. It is not an app bug.)
 - **Not verified:** real email delivery through Gmail, and whether the codes reach spam.
 - **Deploy:** push 9a and 9b together. The Render variable `EMAIL_BACKEND` is not needed (the code picks SMTP when `EMAIL_HOST` is set); it is ignored.
+
+### 2026-12-31: Step 9c (fix: send the codes over HTTPS, not SMTP)
+- **Problem found on the live site:** sign-up and forgot-password answered 503; Render's log said `Could not send SIGNUP email code to user 5: OSError`. Free Render web services block outbound SMTP ports 25, 465 and 587 (since 26 Sept 2025), so Gmail SMTP on 587 cannot connect. This could not show in my sandbox tests (they use the in-memory/console mail backends): the not-yet-verified part I had listed was exactly this.
+- **Fix:** `config/brevo_backend.py`, a Django email backend that POSTs to Brevo's HTTPS API (`https://api.brevo.com/v3/smtp/email`, header `api-key`, expects HTTP 201) using only the standard library. Chosen in settings when `BREVO_API_KEY` is set; otherwise SMTP when `EMAIL_HOST` is set; otherwise the console. `users/codes.py` is unchanged because it already sends through Django's `send_mail`.
+- Errors: any non-201 answer or network failure raises, the code row is deleted, the person gets the 503 "try again" message, and the log shows Brevo's reason (never the message body, which holds the code).
+- Tests: 409 backend tests (400 + 9 new, incl. a real HTTP round-trip to a local fake server). Five deliberate breakages caught (wrong header name, accepting any status, wrong payload, swallowing errors, logging the body). `ruff` clean.
+- **Still not verified:** an actual email arriving from Brevo (needs her Brevo key); deliverability from a Gmail sender address.
+- Setup steps: `docs/EMAIL_SETUP.md` (rewritten).
