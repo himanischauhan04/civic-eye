@@ -186,6 +186,13 @@ export function ModerationPage() {
                       {r.category.name} by {r.reporter.display_name}
                     </p>
                   </div>
+                  <span
+                    className="text-sm text-slate-600"
+                    title="Votes: still exists / already fixed / incorrect"
+                    aria-label={`Votes: ${r.vote_counts.STILL_EXISTS} still exists, ${r.vote_counts.ALREADY_FIXED} already fixed, ${r.vote_counts.INCORRECT} incorrect`}
+                  >
+                    {r.vote_counts.STILL_EXISTS} / {r.vote_counts.ALREADY_FIXED} / {r.vote_counts.INCORRECT}
+                  </span>
                   <span className="text-sm text-slate-600">{formatAge(r.created_at)}</span>
                 </li>
               ))}

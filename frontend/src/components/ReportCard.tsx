@@ -1,9 +1,14 @@
-import { ImageOff, MapPin } from 'lucide-react'
+import { ImageOff, MapPin, MessageCircle, ThumbsUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatDate } from '../lib/format'
 import type { ReportSummary } from '../types'
 import { CategoryIcon } from './CategoryIcon'
 import { StatusBadge } from './StatusBadge'
+
+function voteTotal(report: ReportSummary) {
+  const c = report.vote_counts
+  return c.STILL_EXISTS + c.ALREADY_FIXED + c.INCORRECT
+}
 
 export function ReportCard({ report }: { report: ReportSummary }) {
   return (
@@ -42,6 +47,18 @@ export function ReportCard({ report }: { report: ReportSummary }) {
             {report.address || `${report.latitude.toFixed(4)}, ${report.longitude.toFixed(4)}`}
           </span>
         </p>
+        {(voteTotal(report) > 0 || report.comments_count > 0) && (
+          <p className="mt-2 flex items-center gap-4 text-sm text-slate-600">
+            <span className="flex items-center gap-1.5">
+              <ThumbsUp aria-hidden="true" size={14} />
+              {voteTotal(report)} {voteTotal(report) === 1 ? 'vote' : 'votes'}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <MessageCircle aria-hidden="true" size={14} />
+              {report.comments_count} {report.comments_count === 1 ? 'comment' : 'comments'}
+            </span>
+          </p>
+        )}
         <p className="mt-3 text-xs text-slate-500">
           {report.reporter.display_name} · {formatDate(report.created_at)}
         </p>

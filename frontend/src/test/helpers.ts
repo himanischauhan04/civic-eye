@@ -48,6 +48,8 @@ export function summary(overrides: Record<string, unknown> = {}) {
     thumbnail: 'http://localhost/media/a.jpg',
     reporter: { id: 1, display_name: 'Asha' },
     created_at: '2026-12-27T09:30:00Z',
+    vote_counts: { STILL_EXISTS: 0, ALREADY_FIXED: 0, INCORRECT: 0 },
+    comments_count: 0,
     ...overrides,
   }
 }
@@ -72,6 +74,14 @@ export function detail(overrides: Record<string, unknown> = {}) {
       },
     ],
     permissions: { can_edit: false, can_delete: false, can_change_status: false, allowed_next_statuses: [] },
+    community: {
+      can_vote: false,
+      can_comment: false,
+      can_follow: false,
+      my_vote: null,
+      is_following: false,
+      followers_count: 0,
+    },
     ...overrides,
   }
 }

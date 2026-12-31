@@ -1,6 +1,10 @@
 import { Calendar, MapPin, Pencil, Trash2, User as UserIcon } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CommentsSection } from '../components/CommentsSection'
+import { EvidenceList } from '../components/EvidenceList'
+import { FollowButton } from '../components/FollowButton'
+import { VotePanel } from '../components/VotePanel'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { Field } from '../components/Field'
 import { MiniMap } from '../components/MiniMap'
@@ -223,6 +227,16 @@ export function ReportDetail() {
   const failure = loaded && loaded.id === (id ?? '') ? loaded.failure : null
   const isLoading = authLoading || !loaded || loaded.id !== (id ?? '')
 
+  // Re-read the report after a comment is posted or removed (counts and follow state change).
+  async function refreshReport() {
+    try {
+      const fresh = await reportsApi.get(id ?? '')
+      setLoaded({ id: id ?? '', report: fresh, failure: null })
+    } catch {
+      // keep what is on screen; a refresh will fix it
+    }
+  }
+
   async function handleDelete() {
     if (!report) return
     setDeleting(true)
@@ -263,8 +277,12 @@ export function ReportDetail() {
           </div>
           <h1 className="mt-2 break-words font-display text-3xl font-bold text-slate-900">{report.title}</h1>
         </div>
-        {(report.permissions.can_edit || report.permissions.can_delete) && !editing && (
-          <div className="flex gap-2">
+        {(report.permissions.can_edit || report.permissions.can_delete || report.community.can_follow) && !editing && (
+          <div className="flex flex-wrap items-start gap-2">
+            <FollowButton
+              key={`${report.id}-${userId}-${report.community.is_following}-${report.community.followers_count}`}
+              report={report}
+            />
             {report.permissions.can_edit && (
               <button type="button" onClick={() => setEditing(true)} className={secondaryButton}>
                 <Pencil aria-hidden="true" size={16} />
@@ -349,6 +367,23 @@ export function ReportDetail() {
                 {report.description}
               </p>
             </section>
+          )}
+          {!editing && (
+            <>
+              <VotePanel
+                key={`${report.id}-${userId}`}
+                report={report}
+                onChanged={(r) => setLoaded({ id: id ?? '', report: r, failure: null })}
+              />
+              <EvidenceList
+                reportId={report.id}
+                totalVotes={
+                  report.vote_counts.STILL_EXISTS + report.vote_counts.ALREADY_FIXED + report.vote_counts.INCORRECT
+                }
+                version={JSON.stringify(report.vote_counts) + (report.community.my_vote?.updated_at ?? '')}
+              />
+              <CommentsSection report={report} onChanged={refreshReport} />
+            </>
           )}
         </div>
 

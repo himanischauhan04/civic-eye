@@ -47,6 +47,56 @@ export interface PublicUser {
   display_name: string
 }
 
+// ---- Community: votes, comments, follow (docs/API_CONTRACT.md, Step 8) ----
+
+export type VoteKind = 'STILL_EXISTS' | 'ALREADY_FIXED' | 'INCORRECT'
+
+export const VOTE_KINDS: VoteKind[] = ['STILL_EXISTS', 'ALREADY_FIXED', 'INCORRECT']
+
+export const VOTE_LABELS: Record<VoteKind, string> = {
+  STILL_EXISTS: 'Still exists',
+  ALREADY_FIXED: 'Already fixed',
+  INCORRECT: 'Incorrect',
+}
+
+export type VoteCounts = Record<VoteKind, number>
+
+export interface ProofImage {
+  id: number
+  url: string
+  position: number
+}
+
+export interface Vote {
+  id: number
+  kind: VoteKind
+  user: PublicUser
+  images: ProofImage[]
+  created_at: string
+  updated_at: string
+}
+
+export interface CommentItem {
+  id: number
+  author: PublicUser
+  body: string
+  is_hidden: boolean
+  hidden_at: string | null
+  hidden_by: PublicUser | null
+  images: ProofImage[]
+  created_at: string
+  permissions: { can_delete: boolean; can_hide: boolean; can_unhide: boolean }
+}
+
+export interface CommunityInfo {
+  can_vote: boolean
+  can_comment: boolean
+  can_follow: boolean
+  my_vote: Vote | null
+  is_following: boolean
+  followers_count: number
+}
+
 export interface ReportSummary {
   id: number
   title: string
@@ -58,6 +108,8 @@ export interface ReportSummary {
   thumbnail: string | null
   reporter: PublicUser
   created_at: string
+  vote_counts: VoteCounts
+  comments_count: number
 }
 
 export interface ReportImage {
@@ -88,6 +140,7 @@ export interface ReportDetail extends ReportSummary {
   resolved_at: string | null
   history: HistoryItem[]
   permissions: ReportPermissions
+  community: CommunityInfo
 }
 
 export interface Paginated<T> {

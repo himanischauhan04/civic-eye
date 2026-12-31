@@ -1,6 +1,7 @@
 import { Plus, SearchX } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/context'
 import { Field } from '../components/Field'
 import { primaryButton, SelectField, secondaryButton } from '../components/FormControls'
 import { Pagination } from '../components/Pagination'
@@ -20,6 +21,9 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
   const status = (params.get('status') ?? '') as ReportStatus | ''
   const ordering = params.get('ordering') === 'created_at' ? 'created_at' : '-created_at'
   const page = Math.max(1, Number(params.get('page')) || 1)
+  const { user } = useAuth()
+  // "Following" only makes sense when logged in (the server answers 401 to anonymous visitors).
+  const following = params.get('following') === 'true' && user !== null
 
   const [searchText, setSearchText] = useState(search)
   const [lastSearch, setLastSearch] = useState(search)
@@ -35,7 +39,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
     setSearchText(search)
   }
 
-  const key = JSON.stringify([page, search, category, status, ordering, mine])
+  const key = JSON.stringify([page, search, category, status, ordering, mine, following])
   const loading = result?.key !== key
   const data = result?.data ?? null // while a new page loads, the old one stays on screen
   const error = result && result.key === key ? result.error : ''
@@ -49,7 +53,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
 
   useEffect(() => {
     let cancelled = false
-    const query: ReportQuery = { page, search, category, status, ordering, mine }
+    const query: ReportQuery = { page, search, category, status, ordering, mine, following }
     reportsApi
       .list(query)
       .then((answer) => !cancelled && setResult({ key, data: answer, error: '' }))
@@ -57,7 +61,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [key, page, search, category, status, ordering, mine])
+  }, [key, page, search, category, status, ordering, mine, following])
 
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params)
@@ -74,7 +78,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
     update({ search: searchText.trim() })
   }
 
-  const filtersActive = Boolean(search || category || status)
+  const filtersActive = Boolean(search || category || status || following)
   const title = mine ? 'My reports' : 'Reports'
 
   return (
@@ -128,6 +132,17 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
           <option value="-created_at">Newest first</option>
           <option value="created_at">Oldest first</option>
         </SelectField>
+        {user && !mine && (
+          <label className="flex h-11 items-center gap-2 text-sm font-medium text-slate-800">
+            <input
+              type="checkbox"
+              checked={following}
+              onChange={(e) => update({ following: e.target.checked ? 'true' : '' })}
+              className="size-4"
+            />
+            Following
+          </label>
+        )}
         <button type="submit" className={secondaryButton}>
           Search
         </button>

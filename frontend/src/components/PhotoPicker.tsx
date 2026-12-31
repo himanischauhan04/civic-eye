@@ -7,10 +7,22 @@ interface PhotoPickerProps {
   files: File[]
   onChange: (files: File[]) => void
   error?: string
+  /** How many photos at most (default: a report's 5). */
+  max?: number
+  /** True when photos are not required (proof on a vote or comment). Changes the hint text. */
+  optional?: boolean
+  label?: string
 }
 
 /** Choose up to 5 photos, see previews, remove one. The server re-checks everything. */
-export function PhotoPicker({ files, onChange, error }: PhotoPickerProps) {
+export function PhotoPicker({
+  files,
+  onChange,
+  error,
+  max = MAX_PHOTOS,
+  optional = false,
+  label = 'Photos',
+}: PhotoPickerProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [problems, setProblems] = useState<string[]>([])
@@ -28,8 +40,8 @@ export function PhotoPicker({ files, onChange, error }: PhotoPickerProps) {
       else if (file.size > MAX_BYTES) notes.push(`${file.name}: the photo is larger than 5 MB.`)
       else accepted.push(file)
     }
-    const room = MAX_PHOTOS - files.length
-    if (accepted.length > room) notes.push(`You can add up to ${MAX_PHOTOS} photos.`)
+    const room = max - files.length
+    if (accepted.length > room) notes.push(`You can add up to ${max} photos.`)
     setProblems(notes)
     onChange([...files, ...accepted.slice(0, Math.max(room, 0))])
   }
@@ -44,8 +56,10 @@ export function PhotoPicker({ files, onChange, error }: PhotoPickerProps) {
   return (
     <div>
       <span className="block text-sm font-medium text-slate-700">
-        Photos{' '}
-        <span className="font-normal text-slate-500">(1 to {MAX_PHOTOS}, JPEG, PNG or WebP, up to 5 MB each)</span>
+        {label}{' '}
+        <span className="font-normal text-slate-500">
+          ({optional ? `up to ${max}` : `1 to ${max}`}, JPEG, PNG or WebP, up to 5 MB each)
+        </span>
       </span>
       <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
         {files.map((file, index) => (
@@ -61,7 +75,7 @@ export function PhotoPicker({ files, onChange, error }: PhotoPickerProps) {
             </button>
           </li>
         ))}
-        {files.length < MAX_PHOTOS && (
+        {files.length < max && (
           <li>
             <label
               htmlFor={inputId}

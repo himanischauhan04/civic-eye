@@ -17,6 +17,7 @@ export interface ReportQuery {
   status?: ReportStatus | ''
   ordering?: 'created_at' | '-created_at'
   mine?: boolean
+  following?: boolean
 }
 
 /** Builds "?page=2&category=pothole", leaving out anything empty. */
@@ -28,6 +29,7 @@ export function toQueryString(query: ReportQuery): string {
   if (query.status) params.set('status', query.status)
   if (query.ordering && query.ordering !== '-created_at') params.set('ordering', query.ordering)
   if (query.mine) params.set('mine', 'true')
+  if (query.following) params.set('following', 'true')
   const text = params.toString()
   return text ? `?${text}` : ''
 }
