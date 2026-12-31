@@ -195,3 +195,15 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Django 6.1 prints a deprecation notice for the `EMAIL_BACKEND` setting (new name: `MAILERS`, removed in 2028). It works today; revisit in the hardening step.
 - **Not verified:** real mail delivery (Brevo/Gmail) and whether codes land in spam; I used Django's in-memory and console backends.
 - Limitations: no CAPTCHA on sign-up; per-IP limits share one counter until `NUM_PROXIES` is set; account enumeration is still possible on sign-up (a verified address says "already exists"), as noted earlier.
+
+### 2026-12-31: Step 9b (email codes: frontend)
+- Step 9a verified (400 backend tests) and committed locally (not pushed). Gmail SMTP variables were set on Render.
+- **Screens:** `/verify-email` ("Check your email": one numeric 6-digit field, digits only, browser can autofill it, "Send a new code" with a 60 s countdown), `/forgot-password` (email, always moves on), `/reset-password` (email if not carried over, code, new password twice). Login has a "Forgot password?" link and shows a green notice after a reset.
+- **Flows:** Register → code screen (NOT logged in) → right code logs in. Login with an unverified account (403 `email_not_verified`) → code screen with a notice and the email already filled; "Send a new code" is available at once there (right after sign-up it starts with the 60 s pause because a code was just sent). Reset success → Login with a notice.
+- **Why one field instead of six boxes:** six boxes break pasting, autofill and screen readers; one `inputMode="numeric"` field with `autocomplete="one-time-code"` works everywhere.
+- `describeError` now shows a plain `{detail}` 400 as a message (not "fix the highlighted fields") and our own 429 `{detail, retry_after}` text.
+- `AuthState.register` no longer logs in; new `verifyEmail`. New hook `useCountdown`.
+- Tests: 171 frontend tests (158 + 13 new). Ten deliberate breakages all caught (unverified login not detected, register skipping the code screen, digit filter removed, short code sent to the server, countdown lock removed, mismatched passwords unchecked, plain 400 message lost, no notice after reset, weak-password error hidden, not logged in after verify). `tsc`, `oxlint`, build clean.
+- Chromium against the real 9a backend (codes read from the console mail backend) at 390 px: sign-up, wrong code message, right code logs in, forgot, weak password refused, reset, login with the new password, unverified login lands on the code screen with the notice, no sideways scroll, no page errors. (A test script race with React Router's transition looked like a bug for a while: Playwright typed into the old page during the route change. It is not an app bug.)
+- **Not verified:** real email delivery through Gmail, and whether the codes reach spam.
+- **Deploy:** push 9a and 9b together. The Render variable `EMAIL_BACKEND` is not needed (the code picks SMTP when `EMAIL_HOST` is set); it is ignored.

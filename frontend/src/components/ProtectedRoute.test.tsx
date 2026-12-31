@@ -12,6 +12,7 @@ function renderAt(path: string, user: User | null, loading = false, minimumRole?
     loading,
     login: async () => {},
     register: async () => {},
+    verifyEmail: async () => {},
     logout: async () => {},
     setUser: () => {},
   }

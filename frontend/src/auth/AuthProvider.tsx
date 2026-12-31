@@ -35,7 +35,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const register = useCallback(async (email: string, displayName: string, password: string) => {
-    setUser(await authApi.register(email, displayName, password))
+    await authApi.register(email, displayName, password)
+  }, [])
+
+  const verifyEmail = useCallback(async (email: string, code: string) => {
+    setUser(await authApi.verifyEmail(email, code))
   }, [])
 
   const logout = useCallback(async () => {
@@ -47,8 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthState>(
-    () => ({ user, loading, login, register, logout, setUser }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, login, register, verifyEmail, logout, setUser }),
+    [user, loading, login, register, verifyEmail, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

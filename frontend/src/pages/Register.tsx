@@ -32,7 +32,8 @@ export function Register() {
     setSubmitting(true)
     try {
       await register(email, displayName, password)
-      navigate('/', { replace: true })
+      // Not logged in yet: the account unlocks when the emailed code is entered.
+      navigate('/verify-email', { replace: true, state: { email, justSent: true } })
     } catch (e) {
       const { message, fields } = describeError(e)
       setError(message)

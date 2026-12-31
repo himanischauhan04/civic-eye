@@ -129,14 +129,51 @@ export const api = {
 }
 
 export const authApi = {
-  async register(email: string, display_name: string, password: string): Promise<User> {
-    const data = await request<AuthResponse>('/api/auth/register/', {
+  /** Creates a locked account and emails a 6-digit code. It does NOT log in: see verifyEmail. */
+  async register(email: string, display_name: string, password: string): Promise<void> {
+    await request<{ email: string; detail: string }>('/api/auth/register/', {
       method: 'POST',
       body: { email, display_name, password },
       auth: false,
     })
+  },
+
+  /** The emailed code unlocks the account and logs the person in. */
+  async verifyEmail(email: string, code: string): Promise<User> {
+    const data = await request<AuthResponse>('/api/auth/verify-email/', {
+      method: 'POST',
+      body: { email, code },
+      auth: false,
+    })
     accessToken = data.access
     return data.user
+  },
+
+  async resendCode(email: string): Promise<string> {
+    const data = await request<{ detail: string }>('/api/auth/resend-code/', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    })
+    return data.detail
+  },
+
+  async forgotPassword(email: string): Promise<string> {
+    const data = await request<{ detail: string }>('/api/auth/forgot-password/', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    })
+    return data.detail
+  },
+
+  async resetPassword(email: string, code: string, new_password: string): Promise<string> {
+    const data = await request<{ detail: string }>('/api/auth/reset-password/', {
+      method: 'POST',
+      body: { email, code, new_password },
+      auth: false,
+    })
+    return data.detail
   },
 
   async login(email: string, password: string): Promise<User> {
@@ -170,8 +207,14 @@ export const authApi = {
 export function describeError(error: unknown): { message: string; fields: Record<string, string> } {
   if (error instanceof ApiError) {
     const data = error.data as Record<string, unknown> | null
+    if (error.status === 429 && data && typeof data === 'object' && 'retry_after' in data) {
+      return { message: String(data.detail), fields: {} } // our own "wait N seconds before another code"
+    }
     if (error.status === 429) {
       return { message: 'Too many attempts. Please wait a minute and try again.', fields: {} }
+    }
+    if (error.status === 400 && data && typeof data === 'object' && Object.keys(data).join() === 'detail') {
+      return { message: String(data.detail), fields: {} } // a plain message, not a form field
     }
     if (error.status === 400 && data && typeof data === 'object') {
       const fields: Record<string, string> = {}
@@ -186,4 +229,13 @@ export function describeError(error: unknown): { message: string; fields: Record
     return { message: `Something went wrong (error ${error.status}).`, fields: {} }
   }
   return { message: 'Cannot reach the server. Check your connection and try again.', fields: {} }
+}
+
+/** True when login failed only because the email has not been verified yet. */
+export function isEmailNotVerified(error: unknown): string | null {
+  if (error instanceof ApiError && error.status === 403) {
+    const data = error.data as { code?: string; email?: string } | null
+    if (data?.code === 'email_not_verified') return data.email ?? ''
+  }
+  return null
 }

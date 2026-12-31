@@ -7,7 +7,9 @@ export interface AuthState {
   /** true until the first "am I logged in?" check (the refresh call at startup) has finished. */
   loading: boolean
   login: (email: string, password: string) => Promise<void>
+  /** Creates the account and emails a code. The person is NOT logged in until verifyEmail succeeds. */
   register: (email: string, displayName: string, password: string) => Promise<void>
+  verifyEmail: (email: string, code: string) => Promise<void>
   logout: () => Promise<void>
   setUser: (user: User) => void
 }
