@@ -13,7 +13,7 @@ function voteTotal(report: ReportSummary) {
 export function ReportCard({ report }: { report: ReportSummary }) {
   return (
     <article className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-civic-400 hover:shadow-md">
-      <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+      <div className="aspect-[16/9] overflow-hidden bg-slate-100">
         {report.thumbnail ? (
           <img
             src={report.thumbnail}

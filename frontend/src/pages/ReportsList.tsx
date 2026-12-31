@@ -132,8 +132,11 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
           <option value="-created_at">Newest first</option>
           <option value="created_at">Oldest first</option>
         </SelectField>
+        <button type="submit" className={secondaryButton}>
+          Search
+        </button>
         {user && !mine && (
-          <label className="flex h-11 items-center gap-2 text-sm font-medium text-slate-800">
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-800 md:col-span-full">
             <input
               type="checkbox"
               checked={following}
@@ -143,9 +146,6 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
             Following
           </label>
         )}
-        <button type="submit" className={secondaryButton}>
-          Search
-        </button>
       </form>
 
       <div className="mt-6" aria-live="polite" aria-busy={loading}>
@@ -188,7 +188,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
               <p className="mb-3 text-sm text-slate-600">
                 {data.count} {data.count === 1 ? 'report' : 'reports'}
               </p>
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {data.results.map((report) => (
                   <li key={report.id}>
                     <ReportCard report={report} />
