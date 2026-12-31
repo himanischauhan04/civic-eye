@@ -128,6 +128,25 @@ CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in env("CSRF_TRUSTED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS)).split(",") if o.strip()
 ]
 
+# Email codes (sign-up verification and password reset)
+EMAIL_CODE_TTL_MINUTES = 10
+EMAIL_CODE_MAX_ATTEMPTS = 5  # wrong guesses before a code is dead (a 6-digit code is only safe with this limit)
+EMAIL_CODE_RESEND_SECONDS = 60
+EMAIL_CODE_MAX_PER_HOUR = 5  # per account and purpose
+
+# Sending: real SMTP when EMAIL_HOST is set (Brevo or Gmail), otherwise the code is printed in the server console.
+if os.environ.get("EMAIL_HOST"):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.environ["EMAIL_HOST"]
+    EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+    EMAIL_TIMEOUT = 10  # never let a slow mail server hang a request
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "CivicEye <noreply@localhost>")
+
 # Photos
 MAX_IMAGES_PER_REPORT = 5
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -154,6 +173,7 @@ REST_FRAMEWORK = {
         "vote": "60/hour",
         "comment": "30/hour",
         "follow": "60/hour",
+        "code": "20/hour",  # asking for an email code (register, resend, forgot password), per IP
     },
 }
 

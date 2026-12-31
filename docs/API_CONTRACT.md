@@ -106,14 +106,18 @@ Access: **P** public, **U** any logged-in user, **O** owner, **M** moderator or 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/auth/csrf/` | P | Returns 204 and sets the `csrftoken` cookie. Call it before refresh or logout if the cookie is missing. |
-| POST | `/api/auth/register/` | P | Body: `email`, `display_name`, `password`. Returns 201 `{ "access": "...", "user": User }` and sets the refresh cookie. `role` is ignored: everyone registers as `citizen`. |
-| POST | `/api/auth/login/` | P | Body: `email`, `password`. Returns 200 with the same body as register. Wrong email or password returns 401 `{"detail": "Invalid email or password."}` (the same message for both). |
+| POST | `/api/auth/register/` | P | Body: `email`, `display_name`, `password`. Returns 201 `{ "email", "detail" }` and emails a 6-digit code. **No login yet**: the account stays locked until the code is entered. `role` is ignored (always `citizen`). An address that signed up before but never verified may sign up again (the old attempt is replaced). A verified address returns 400 `email`. Inside the 60 s pause between codes: 429 `{detail, retry_after}`. If the email cannot be sent: 503. |
+| POST | `/api/auth/verify-email/` | P | Body: `email`, `code` (exactly 6 digits, else 400 `code`). Right code: 200 with the same body as login (`access`, `user`) and the refresh cookie. Wrong, expired, used, unknown address or already verified: all the same 400 `{"detail": "That code is wrong or has expired. Ask for a new one."}`. |
+| POST | `/api/auth/resend-code/` | P | Body: `email`. Always 200 `{detail}`, whether or not the address exists or needs a code (it cannot be used to find accounts). A new code kills older ones. |
+| POST | `/api/auth/forgot-password/` | P | Body: `email`. Always 200 `{detail}`. Only a verified, active account is actually emailed a reset code. |
+| POST | `/api/auth/reset-password/` | P | Body: `email`, `code`, `new_password`. 200 `{detail}` and every existing login of that account is ended (the person must log in again). Bad code: the generic 400 above. Weak password: 400 `{new_password: [...]}` and the code is **not** used up. |
+| POST | `/api/auth/login/` | P | Body: `email`, `password`. Returns 200 `{ "access": "...", "user": User }` and sets the refresh cookie. Wrong email or password returns 401 `{"detail": "Invalid email or password."}` (the same message for both). Right password but email not verified: 403 `{"detail", "code": "email_not_verified", "email"}`. |
 | POST | `/api/auth/refresh/` | cookie | Needs the `X-CSRFToken` header. Returns `{ "access": "..." }` and a rotated cookie. No cookie, or an invalid, expired, blacklisted or deactivated-user token returns 401 (and clears the cookie). Missing CSRF header returns 403. |
 | POST | `/api/auth/logout/` | cookie | Needs the `X-CSRFToken` header. Invalidates the refresh token and clears the cookie. Returns 204, also when there was no cookie. |
 | GET | `/api/auth/me/` | U | Returns User. |
 | PATCH | `/api/auth/me/` | U | Body: `display_name`. Returns User. Other fields (`email`, `role`) are ignored. |
 
-Rate limits: register and login 10 per minute per IP; refresh and logout 60 per minute per IP; anonymous requests to other endpoints 100 per minute per IP. Exceeding returns 429.
+Email codes: 6 digits, valid 10 minutes, usable once, dead after 5 wrong guesses, at least 60 seconds between codes, at most 5 codes per hour per account and purpose (sign-up and reset count separately); asking for codes (register, resend, forgot) is also limited to 20 per hour per IP. Register, login, verify, resend, forgot and reset: 10 per minute per IP; refresh and logout 60 per minute per IP; anonymous requests to other endpoints 100 per minute per IP. Exceeding returns 429.
 
 ### Categories (Step 4)
 

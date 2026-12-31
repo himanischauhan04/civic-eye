@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -27,18 +29,22 @@ def login(client, email="asha@example.com", password="Str0ng-pass-123"):
 # ---- register ----
 
 
-def test_register_creates_user_and_returns_tokens(api):
+def test_register_creates_unverified_user_and_sends_a_code_but_no_login(api, mailoutbox):
     r = api.post("/api/auth/register/", REGISTER, format="json")
     assert r.status_code == 201
-    assert r.data["user"]["email"] == "new@example.com"
-    assert r.data["user"]["role"] == "citizen"
-    assert "password" not in r.data["user"]
-    assert r.data["access"]
-    assert settings.REFRESH_COOKIE_NAME in r.cookies
+    assert r.data["email"] == "new@example.com"
+    assert "access" not in r.data and "user" not in r.data
+    assert settings.REFRESH_COOKIE_NAME not in r.cookies
+    user = User.objects.get(email="new@example.com")
+    assert user.role == "citizen"
+    assert user.email_verified is False
+    assert len(mailoutbox) == 1
 
 
-def test_refresh_cookie_flags(api):
-    r = api.post("/api/auth/register/", REGISTER, format="json")
+def test_refresh_cookie_flags_after_verifying(api, mailoutbox):
+    api.post("/api/auth/register/", REGISTER, format="json")
+    code = re.search(r"\b(\d{6})\b", mailoutbox[0].body).group(1)
+    r = api.post("/api/auth/verify-email/", {"email": "new@example.com", "code": code}, format="json")
     cookie = r.cookies[settings.REFRESH_COOKIE_NAME]
     assert cookie["httponly"]
     assert cookie["path"] == "/api/auth/"

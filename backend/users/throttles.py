@@ -7,3 +7,7 @@ class AuthRateThrottle(AnonRateThrottle):
 
 class RefreshRateThrottle(AnonRateThrottle):
     scope = "refresh"
+
+
+class CodeRequestThrottle(AnonRateThrottle):
+    scope = "code"
