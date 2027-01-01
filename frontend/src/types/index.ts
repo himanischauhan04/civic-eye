@@ -206,3 +206,10 @@ export interface AdminUser {
   date_joined: string
   reports_count: number
 }
+
+/** The three public numbers on the home page (GET /api/stats/). */
+export interface PublicStats {
+  filed: number
+  pending: number
+  resolved: number
+}

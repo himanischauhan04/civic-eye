@@ -12,7 +12,7 @@ const RANGES = [7, 30, 90]
 
 function Tile({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm">
       <p className="font-display text-3xl font-bold text-slate-900">{value}</p>
       <p className="text-sm text-slate-600">{label}</p>
     </div>
@@ -63,7 +63,7 @@ function Stats() {
 
       <section
         aria-labelledby="chart-heading"
-        className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+        className="mt-6 rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="chart-heading" className="font-display text-lg font-bold text-slate-900">
@@ -97,7 +97,7 @@ function Stats() {
       </section>
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <section aria-labelledby="status-stats" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section aria-labelledby="status-stats" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
           <h2 id="status-stats" className="font-display text-lg font-bold text-slate-900">
             By status
           </h2>
@@ -110,7 +110,7 @@ function Stats() {
             ))}
           </dl>
         </section>
-        <section aria-labelledby="category-stats" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section aria-labelledby="category-stats" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
           <h2 id="category-stats" className="font-display text-lg font-bold text-slate-900">
             By category
           </h2>
@@ -172,7 +172,7 @@ function Users() {
   }
 
   return (
-    <section aria-labelledby="users-heading" className="mt-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section aria-labelledby="users-heading" className="mt-8 rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
       <h2 id="users-heading" className="font-display text-lg font-bold text-slate-900">
         People and roles
       </h2>
@@ -198,7 +198,7 @@ function Users() {
             placeholder="Name or email"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="mt-1.5 block h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 shadow-sm"
+            className="mt-1.5 block h-11 w-full rounded-lg border border-slate-300 bg-surface px-3.5 shadow-sm"
           />
         </div>
         <div className="w-44">
@@ -220,7 +220,7 @@ function Users() {
         </div>
         <button
           type="submit"
-          className="inline-flex h-11 items-center rounded-lg border border-slate-300 bg-white px-5 font-semibold text-slate-800 hover:bg-slate-100"
+          className="inline-flex h-11 items-center rounded-lg border border-slate-300 bg-surface px-5 font-semibold text-slate-800 hover:bg-slate-100"
         >
           Search
         </button>
@@ -278,7 +278,7 @@ function Users() {
                         disabled={isMe || busyId === u.id}
                         title={isMe ? 'You cannot change your own role. Ask another admin.' : undefined}
                         onChange={(e) => changeRole(u, e.target.value as Role)}
-                        className="h-10 rounded-lg border border-slate-300 bg-white px-2 disabled:opacity-60"
+                        className="h-10 rounded-lg border border-slate-300 bg-surface px-2 disabled:opacity-60"
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>

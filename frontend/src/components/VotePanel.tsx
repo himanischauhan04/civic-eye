@@ -82,7 +82,7 @@ export function VotePanel({ report, onChanged }: { report: ReportDetail; onChang
   }
 
   return (
-    <section aria-labelledby="verify-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section aria-labelledby="verify-heading" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
       <h2 id="verify-heading" className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
         <ShieldQuestion aria-hidden="true" size={18} className="text-civic-600" />
         Is this still a problem?
@@ -101,7 +101,7 @@ export function VotePanel({ report, onChanged }: { report: ReportDetail; onChang
               <label
                 key={kind}
                 className={`cursor-pointer rounded-lg border p-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-civic-400 ${
-                  choice === kind ? 'border-civic-500 bg-civic-300/20' : 'border-slate-300 bg-white hover:bg-slate-50'
+                  choice === kind ? 'border-civic-500 bg-civic-300/20' : 'border-slate-300 bg-surface hover:bg-slate-50'
                 }`}
               >
                 <input

@@ -11,7 +11,7 @@ export function Pagination({ page, count, pageSize = 20, onPageChange }: Paginat
   const pages = Math.max(1, Math.ceil(count / pageSize))
   if (pages <= 1) return null
   const buttonClass =
-    'flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50'
+    'flex items-center gap-1 rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50'
   return (
     <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-4">
       <button type="button" className={buttonClass} disabled={page <= 1} onClick={() => onPageChange(page - 1)}>

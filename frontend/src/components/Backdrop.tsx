@@ -11,7 +11,7 @@ import { CityMap } from './CityMap'
 export function Backdrop({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={`relative isolate overflow-hidden bg-[#07121f] text-white ${className}`}
+      className={`scale-light relative isolate overflow-hidden bg-[#07121f] text-white ${className}`}
       style={{ backgroundColor: '#07121f' }}
     >
       <CityMap className="absolute inset-0 -z-30 h-full w-full" />

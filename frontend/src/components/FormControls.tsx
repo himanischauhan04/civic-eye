@@ -1,6 +1,6 @@
 import { useId, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
-const BASE = 'mt-1.5 block w-full rounded-lg border bg-white px-3.5 text-slate-900 shadow-sm focus:outline-brand-600'
+const BASE = 'mt-1.5 block w-full rounded-lg border bg-surface px-3.5 text-slate-900 shadow-sm focus:outline-brand-600'
 
 function Wrapper({
   id,
@@ -78,4 +78,4 @@ export const primaryButton =
   'inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-civic-600 px-5 font-semibold text-white transition-colors hover:bg-civic-500 disabled:cursor-not-allowed disabled:opacity-60'
 
 export const secondaryButton =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface px-5 font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60'

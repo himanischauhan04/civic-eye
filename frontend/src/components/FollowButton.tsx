@@ -39,7 +39,7 @@ export function FollowButton({ report }: { report: ReportDetail }) {
         className={`inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold disabled:opacity-60 ${
           state.following
             ? 'border-civic-500 bg-civic-300/20 text-civic-600'
-            : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+            : 'border-slate-300 bg-surface text-slate-800 hover:bg-slate-100'
         }`}
       >
         <Icon aria-hidden="true" size={16} />

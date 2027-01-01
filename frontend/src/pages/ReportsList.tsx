@@ -99,7 +99,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
       <form
         onSubmit={submitSearch}
         role="search"
-        className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end"
+        className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-surface p-4 shadow-sm md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end"
       >
         <Field
           label="Search"
@@ -156,7 +156,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
         ) : loading && !data ? (
           <p className="py-12 text-center text-slate-600">Loading reports...</p>
         ) : data && data.results.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+          <div className="rounded-xl border border-dashed border-slate-300 bg-surface px-6 py-14 text-center">
             <SearchX aria-hidden="true" size={32} className="mx-auto text-slate-400" />
             {filtersActive ? (
               <>

@@ -74,7 +74,7 @@ function NearLayer({ near }: { near: Near }) {
 }
 
 const selectClass =
-  'h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:border-civic-500'
+  'h-10 rounded-lg border border-slate-300 bg-surface px-3 text-sm text-slate-900 focus-visible:border-civic-500'
 
 export function MapPage() {
   const [params, setParams] = useSearchParams()
@@ -223,7 +223,7 @@ export function MapPage() {
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Map of reported problems</h1>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-surface px-4 py-3 sm:px-6">
         <select
           aria-label="Category"
           value={category}
@@ -347,7 +347,7 @@ export function MapPage() {
           {shownMarkers?.data?.truncated && (
             <p
               role="status"
-              className="absolute left-1/2 top-3 z-[1000] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg bg-white px-3 py-2 text-center text-sm text-slate-800 shadow-md"
+              className="absolute left-1/2 top-3 z-[1000] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg bg-surface px-3 py-2 text-center text-sm text-slate-800 shadow-md"
             >
               Showing the newest {shownMarkers.data.results.length} reports here. Zoom in to see the rest.
             </p>
@@ -356,7 +356,7 @@ export function MapPage() {
 
         <aside
           aria-label="Reports"
-          className="border-t border-slate-200 bg-white lg:relative lg:w-80 lg:shrink-0 lg:border-l lg:border-t-0"
+          className="border-t border-slate-200 bg-surface lg:relative lg:w-80 lg:shrink-0 lg:border-l lg:border-t-0"
         >
           <div className="space-y-4 p-4 lg:absolute lg:inset-0 lg:overflow-y-auto">
             {near ? (

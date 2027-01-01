@@ -134,7 +134,7 @@ export function NewReport() {
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+        className="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm sm:p-7"
       >
         {formError && (
           <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">

@@ -12,7 +12,7 @@ import { PhotoPicker } from './PhotoPicker'
 import { ProofPhotos } from './ProofPhotos'
 
 const smallButton =
-  'inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60'
+  'inline-flex h-8 items-center rounded-md border border-slate-300 bg-surface px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60'
 
 function Comment({
   comment,
@@ -216,7 +216,7 @@ export function CommentsSection({ report, onChanged }: { report: ReportDetail; o
 
   const visibleCount = report.comments_count
   return (
-    <section aria-labelledby="comments-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section aria-labelledby="comments-heading" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
       <h2 id="comments-heading" className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
         <MessageCircle aria-hidden="true" size={18} className="text-civic-600" />
         Comments ({visibleCount})

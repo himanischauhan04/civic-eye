@@ -1,4 +1,5 @@
 import type {
+  PublicStats,
   Category,
   MapExtent,
   MapResponse,
@@ -48,6 +49,7 @@ function filterParams(filters: MapFilters): URLSearchParams {
 
 export const reportsApi = {
   categories: () => api.get<Category[]>('/api/categories/'),
+  stats: () => api.get<PublicStats>('/api/stats/'),
   list: (query: ReportQuery) => api.get<Paginated<ReportSummary>>(`/api/reports/${toQueryString(query)}`),
   get: (id: string | number) => api.get<ReportDetail>(`/api/reports/${id}/`),
   create: (form: FormData) => api.post<ReportDetail>('/api/reports/', form),

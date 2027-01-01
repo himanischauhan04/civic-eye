@@ -101,7 +101,7 @@ export function ModerationPage() {
                 aria-pressed={status === s}
                 onClick={() => update({ status: status === s ? '' : s })}
                 className={`w-full rounded-xl border p-3 text-left shadow-sm transition-colors ${
-                  status === s ? 'border-civic-500 bg-civic-300/20' : 'border-slate-200 bg-white hover:bg-slate-50'
+                  status === s ? 'border-civic-500 bg-civic-300/20' : 'border-slate-200 bg-surface hover:bg-slate-50'
                 }`}
               >
                 <span className="block font-display text-2xl font-bold text-slate-900">{summary.by_status[s]}</span>
@@ -115,7 +115,7 @@ export function ModerationPage() {
       <form
         onSubmit={submitSearch}
         role="search"
-        className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end"
+        className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-surface p-4 shadow-sm md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end"
       >
         <Field
           label="Search"
@@ -161,7 +161,7 @@ export function ModerationPage() {
         ) : !data ? (
           <p className="text-slate-600">Loading...</p>
         ) : data.results.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">
+          <p className="rounded-xl border border-dashed border-slate-300 bg-surface p-8 text-center text-slate-600">
             No reports match these filters.
           </p>
         ) : (
@@ -170,7 +170,7 @@ export function ModerationPage() {
               {data.count} report{data.count === 1 ? '' : 's'}
             </p>
             <ul
-              className={`divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm ${loading ? 'opacity-60' : ''}`}
+              className={`divide-y divide-slate-200 rounded-xl border border-slate-200 bg-surface shadow-sm ${loading ? 'opacity-60' : ''}`}
             >
               {data.results.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">

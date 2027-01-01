@@ -10,6 +10,7 @@ from .community_views import (
     VoteView,
 )
 from .moderation_views import ModerationQueueView, ModerationSummaryView
+from .stats_views import PublicStatsView
 from .views import CategoryListView, ReportViewSet
 
 router = DefaultRouter(trailing_slash=True)
@@ -18,6 +19,7 @@ router.register("reports", ReportViewSet, basename="report")
 
 urlpatterns = [
     path("categories/", CategoryListView.as_view()),
+    path("stats/", PublicStatsView.as_view()),
     path("moderation/reports/", ModerationQueueView.as_view()),
     path("moderation/summary/", ModerationSummaryView.as_view()),
     path("reports/<int:report_id>/vote/", VoteView.as_view()),

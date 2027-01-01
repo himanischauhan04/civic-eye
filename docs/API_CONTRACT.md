@@ -124,6 +124,7 @@ Email codes: 6 digits, valid 10 minutes, usable once, dead after 5 wrong guesses
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/categories/` | P | Active categories, ordered by `sort_order`. Not paginated. |
+| GET | `/api/stats/` | P | Three public numbers for the home page: `{ "filed": 33, "pending": 33, "resolved": 0 }`. `filed` counts every report except Rejected (so the same for every visitor, whoever is logged in); `resolved` is Resolved; `pending` is `filed - resolved` (every status still waiting for a fix). One database query; `Cache-Control: public, max-age=60`. |
 
 ### Reports (Step 4)
 

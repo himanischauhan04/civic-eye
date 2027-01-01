@@ -114,12 +114,6 @@ export function Home() {
         </ol>
       </section>
 
-      <footer className="border-t border-white/10 bg-[#07121f]" style={{ backgroundColor: '#07121f' }}>
-        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-sm text-slate-400 sm:flex-row sm:justify-between sm:px-6">
-          <span>© 2026 CivicEye</span>
-          <span>Community-powered civic issue reporting</span>
-        </div>
-      </footer>
     </Backdrop>
   )
 }

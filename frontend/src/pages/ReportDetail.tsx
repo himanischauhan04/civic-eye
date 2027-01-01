@@ -57,7 +57,7 @@ function Gallery({ report }: { report: Report }) {
 
 function History({ report }: { report: Report }) {
   return (
-    <section aria-labelledby="history-heading" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section aria-labelledby="history-heading" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
       <h2 id="history-heading" className="font-display text-lg font-bold text-slate-900">
         History
       </h2>
@@ -128,7 +128,7 @@ function EditForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="space-y-4 rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
     >
       <h2 className="font-display text-lg font-bold text-slate-900">Edit report</h2>
       <p className="text-sm text-slate-600">
@@ -329,7 +329,7 @@ export function ReportDetail() {
             <button
               type="button"
               onClick={() => setConfirmingDelete(false)}
-              className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-100"
+              className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-surface px-4 font-semibold text-slate-800 hover:bg-slate-100"
             >
               Keep it
             </button>
@@ -358,7 +358,7 @@ export function ReportDetail() {
           ) : (
             <section
               aria-labelledby="description-heading"
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
             >
               <h2 id="description-heading" className="font-display text-lg font-bold text-slate-900">
                 Description
@@ -388,7 +388,7 @@ export function ReportDetail() {
         </div>
 
         <aside className="space-y-6">
-          <section aria-label="Details" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section aria-label="Details" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
             <dl className="space-y-4 text-sm">
               <div className="flex gap-3">
                 <dt className="mt-0.5 text-slate-500">
@@ -416,7 +416,7 @@ export function ReportDetail() {
               </div>
             </dl>
           </section>
-          <section aria-label="Map" className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <section aria-label="Map" className="rounded-xl border border-slate-200 bg-surface p-3 shadow-sm">
             <MiniMap
               key={report.id}
               latitude={report.latitude}

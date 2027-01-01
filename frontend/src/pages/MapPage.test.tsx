@@ -307,7 +307,8 @@ describe('Map page', () => {
   it('has a Map link in the navbar', async () => {
     backend()
     renderApp('/')
-    expect(await screen.findByRole('link', { name: 'Map' })).toHaveAttribute('href', '/map')
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Map' })).toHaveAttribute('href', '/map')
   })
 })
 

@@ -11,7 +11,7 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
 const STYLES = {
   light: {
     label: 'text-slate-700',
-    input: 'bg-white text-slate-900 focus:outline-brand-600',
+    input: 'bg-surface text-slate-900 focus:outline-brand-600',
     border: 'border-slate-300',
     borderError: 'border-red-500',
     error: 'text-red-600',

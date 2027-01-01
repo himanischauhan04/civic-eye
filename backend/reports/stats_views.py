@@ -1,11 +1,12 @@
-"""Numbers for the admin dashboard."""
+"""Numbers for the admin dashboard, and three public numbers for the home page."""
 
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F
+from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -69,3 +70,27 @@ class AdminStatsView(APIView):
                 "users": {"total": sum(roles.values()), **roles},
             }
         )
+
+
+class PublicStatsView(APIView):
+    """Three public numbers for the home page.
+
+    Counts only what every visitor may see (so Rejected reports are never counted, the same rule as the public list).
+    filed = all public reports, resolved = Resolved, pending = still waiting for a fix (filed - resolved).
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        public = Report.objects.exclude(status=Status.REJECTED)
+        counts = public.aggregate(filed=Count("id"), resolved=Count("id", filter=Q(status=Status.RESOLVED)))
+        response = Response(
+            {
+                "filed": counts["filed"],
+                "pending": counts["filed"] - counts["resolved"],
+                "resolved": counts["resolved"],
+            }
+        )
+        response["Cache-Control"] = "public, max-age=60"  # a minute old is fine for a home-page counter
+        return response

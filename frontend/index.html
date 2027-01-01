@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CivicEye</title>
+    <script>
+      // Runs before the page is painted: saved choice first, otherwise the device setting. (Same rule as ThemeProvider.)
+      try {
+        var saved = localStorage.getItem('civiceye-theme')
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        var lang = localStorage.getItem('civiceye-lang')
+        if (lang) document.documentElement.lang = lang
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

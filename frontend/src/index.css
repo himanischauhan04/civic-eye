@@ -25,12 +25,69 @@
   --color-brand-600: #1d5fd1;
   --color-brand-700: #1749a3;
 
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Card / input / popover background. White in the light theme, a raised navy in the dark theme. */
+  --color-surface: #ffffff;
+
+  --font-sans: 'Figtree Variable', 'Noto Sans Devanagari', 'Nirmala UI', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', 'Noto Sans Devanagari', 'Nirmala UI', ui-sans-serif,
+    system-ui, sans-serif;
+}
+
+/* A slightly smaller root size makes every rem-based size, padding and gap about 6% tighter, everywhere at once. */
+html {
+  font-size: 15px;
+}
+
+/*
+ * Dark theme. The pages are written with the slate scale (slate-50 page, slate-200 borders, slate-900 text...),
+ * so the dark theme simply reverses that scale and gives cards a raised navy. <html data-theme="dark"> is set before
+ * the first paint by the small script in index.html, so there is no white flash.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: #101b2d;
+  --color-slate-50: #0a1322;
+  --color-slate-100: #14213a;
+  --color-slate-200: #22314d;
+  --color-slate-300: #34465f;
+  --color-slate-400: #64748f;
+  --color-slate-500: #8b9bb3;
+  --color-slate-600: #a9b6ca;
+  --color-slate-700: #c5cfde;
+  --color-slate-800: #dde4ee;
+  --color-slate-900: #eef2f7;
+  --color-slate-950: #f8fafc;
+  --color-brand-50: #122c48;
+}
+
+/* Blue text links need a lighter blue on a dark page; blue BUTTON backgrounds keep the normal blue. */
+:root[data-theme='dark'] .text-civic-600,
+:root[data-theme='dark'] .hover\:text-civic-600:hover {
+  color: #6cb0ff;
+}
+
+/* Regions that are navy in BOTH themes (navbar, hero, sign-in pages) keep the normal light-on-dark slate scale. */
+:root[data-theme='dark'] .scale-light {
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-slate-950: oklch(12.9% 0.042 264.695);
 }
 
 body {
   @apply bg-slate-50 font-sans text-slate-900 antialiased;
+}
+
+/* Leaflet keeps its light tiles in both themes; only its controls follow the theme. */
+:root[data-theme='dark'] .leaflet-container {
+  background: #cfd8e3;
 }
 
 :focus-visible {
