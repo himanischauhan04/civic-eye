@@ -65,7 +65,7 @@ function NearLayer({ near }: { near: Near }) {
       <Circle
         center={[near.latitude, near.longitude]}
         radius={near.radius}
-        pathOptions={{ color: '#2f80ed', weight: 2, fillOpacity: 0.08 }}
+        pathOptions={{ color: '#0d9488', weight: 2, fillOpacity: 0.08 }}
         interactive={false}
       />
       <Marker position={[near.latitude, near.longitude]} icon={youAreHere} interactive={false} keyboard={false} />
@@ -281,7 +281,7 @@ export function MapPage() {
               type="button"
               onClick={findNearMe}
               disabled={locating}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-civic-600 px-4 text-sm font-semibold text-white hover:bg-civic-500 disabled:opacity-60"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-civic-600 px-4 text-sm font-semibold text-white hover:bg-civic-700 disabled:opacity-60"
             >
               <LocateFixed aria-hidden="true" size={17} />
               {locating ? 'Finding you...' : 'Reports near me'}

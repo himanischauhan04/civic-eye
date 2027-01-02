@@ -9,7 +9,7 @@ import { ThemeToggle } from './ThemeToggle'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
-    isActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:text-white'
+    isActive ? 'bg-leaf-400/15 text-leaf-300' : 'text-slate-300 hover:text-leaf-300'
   }`
 
 export function Navbar() {
@@ -72,7 +72,7 @@ export function Navbar() {
           <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 md:mt-0 md:ml-auto md:border-0 md:pt-0">
             <Link
               to="/reports/new"
-              className="rounded-lg bg-leaf-400 px-3 py-1.5 text-sm font-semibold text-ink-950 transition-colors hover:bg-leaf-300"
+              className="rounded-lg bg-civic-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-civic-700"
             >
               {t('nav.report')}
             </Link>

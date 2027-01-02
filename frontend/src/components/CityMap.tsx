@@ -58,7 +58,7 @@ export function CityMap({ className }: { className?: string }) {
       <path
         d="M -50 780 C 300 700, 450 880, 800 800 S 1300 650, 1700 740"
         fill="none"
-        stroke="#2f80ed"
+        stroke="#0d9488"
         strokeOpacity="0.28"
         strokeWidth="46"
         strokeLinecap="round"

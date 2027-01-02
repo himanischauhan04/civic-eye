@@ -90,7 +90,7 @@ function Stats() {
               <XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 12 }} minTickGap={24} />
               <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
               <Tooltip labelFormatter={(l) => shortDate(String(l))} formatter={(v) => [v, 'Reports']} />
-              <Bar dataKey="count" fill="#2f80ed" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="count" fill="#0d9488" radius={[3, 3, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

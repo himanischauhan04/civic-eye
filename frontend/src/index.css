@@ -9,21 +9,23 @@
   --color-ink-800: #122c48;
   --color-ink-700: #1c3f64;
 
-  /* Civic blue: links, focus, secondary accents */
-  --color-civic-300: #8ec1ff;
-  --color-civic-400: #5aa6ff;
-  --color-civic-500: #2f80ed;
-  --color-civic-600: #1f64c9;
+  /* Deep Teal, the signature colour: buttons (600, hover 700), links, focus, accents */
+  --color-civic-50: #f0fdfa;
+  --color-civic-300: #5eead4;
+  --color-civic-400: #14b8a6;
+  --color-civic-500: #0d9488;
+  --color-civic-600: #0f766e;
+  --color-civic-700: #115e59;
 
-  /* Leaf green: the primary action colour ("resolved", "go") */
-  --color-leaf-300: #7be8bc;
-  --color-leaf-400: #3fd69a;
-  --color-leaf-500: #1fbf80;
+  /* Bright teal accents on the navy regions */
+  --color-leaf-300: #5eead4;
+  --color-leaf-400: #2dd4bf;
+  --color-leaf-500: #14b8a6;
 
   /* Names used by the pages that are not redesigned yet (Account, etc.) */
-  --color-brand-50: #eef6ff;
-  --color-brand-600: #1d5fd1;
-  --color-brand-700: #1749a3;
+  --color-brand-50: #f0fdfa;
+  --color-brand-600: #0f766e;
+  --color-brand-700: #115e59;
 
   /* Card / input / popover background. White in the light theme, a raised navy in the dark theme. */
   --color-surface: #ffffff;
@@ -57,13 +59,20 @@ html {
   --color-slate-800: #dde4ee;
   --color-slate-900: #eef2f7;
   --color-slate-950: #f8fafc;
-  --color-brand-50: #122c48;
+  --color-brand-50: #0d2b2e;
+  --hero-from: #0f3134;
+  --hero-via: #0c2227;
+  --hero-to: #0a1322;
+  --hero-line: #1f4a4c;
+  --map-land: #10282d;
+  --map-road: #2b4a52;
+  --map-park: #14403b;
 }
 
-/* Blue text links need a lighter blue on a dark page; blue BUTTON backgrounds keep the normal blue. */
+/* Teal text links are brighter on a dark page; teal BUTTON backgrounds keep Deep Teal. */
 :root[data-theme='dark'] .text-civic-600,
 :root[data-theme='dark'] .hover\:text-civic-600:hover {
-  color: #6cb0ff;
+  color: #2dd4bf;
 }
 
 /* Regions that are navy in BOTH themes (navbar, hero, sign-in pages) keep the normal light-on-dark slate scale. */
@@ -91,7 +100,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-civic-400);
+  outline: 2px solid var(--color-civic-500);
   outline-offset: 2px;
 }
 
@@ -198,4 +207,184 @@ body {
 /* One width and one side gutter for every public page. */
 @utility page {
   @apply mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8;
+}
+
+:root {
+  --hero-from: rgb(204 251 241 / 0.8);
+  --hero-via: rgb(240 253 250 / 0.9);
+  --hero-to: #ffffff;
+  --hero-line: rgb(153 246 228 / 0.8);
+  --map-land: #ffffff;
+  --map-road: #cbd5e1;
+  --map-park: #ccfbf1;
+}
+:root[data-theme='dark'] :focus-visible {
+  outline-color: #2dd4bf;
+}
+@utility hero-band {
+  background: linear-gradient(180deg, var(--hero-from), var(--hero-via), var(--hero-to));
+  border-color: var(--hero-line);
+}
+
+/* ---- Home hero: a tilted city map in pure CSS 3D. Decorative only. ---- */
+.map3d {
+  display: grid;
+  place-items: center;
+  height: 200px;
+  perspective: 900px;
+}
+.map3d-plane {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  transform-style: preserve-3d;
+  transform: rotateX(54deg) rotateZ(-38deg);
+  animation: map3d-sway 9s ease-in-out infinite alternate;
+}
+.map3d-land {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--map-road);
+  border-radius: 14px;
+  box-shadow:
+    -8px 8px 0 var(--color-civic-600),
+    -22px 26px 30px rgb(15 23 42 / 0.22);
+}
+.map3d-pin {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: rotateZ(38deg) rotateX(-54deg);
+  animation: map3d-face 9s ease-in-out infinite alternate;
+}
+.map3d-head {
+  position: absolute;
+  left: -13px;
+  bottom: 4px;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-civic-500);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+  transform: rotate(-45deg);
+  animation: map3d-bob 3s ease-in-out infinite alternate;
+}
+@keyframes map3d-sway {
+  to {
+    transform: rotateX(54deg) rotateZ(-26deg);
+  }
+}
+@keyframes map3d-face {
+  to {
+    transform: rotateZ(26deg) rotateX(-54deg);
+  }
+}
+@keyframes map3d-bob {
+  to {
+    translate: 0 -8px;
+  }
+}
+@media (min-width: 768px) {
+  .map3d {
+    height: 280px;
+  }
+  .map3d-plane {
+    width: 250px;
+    height: 250px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map3d-plane,
+  .map3d-pin,
+  .map3d-head {
+    animation: none;
+  }
+}
+
+.map3d-tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.2s ease-out;
+}
+/* Hold still under the mouse, so pins are easy to point at. */
+.map3d:hover :is(.map3d-plane, .map3d-pin, .map3d-head) {
+  animation-play-state: paused;
+}
+.map3d-head {
+  transition: scale 0.15s;
+}
+.map3d-head:hover {
+  scale: 1.25;
+}
+.map3d-tip {
+  position: absolute;
+  bottom: 40px;
+  left: 0;
+  translate: -50% 4px;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-civic-700);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.15s,
+    translate 0.15s;
+}
+.map3d-head:hover + .map3d-tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+.map3d-ring {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  border: 2px solid var(--color-civic-500);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: map3d-pulse 3s ease-out infinite;
+}
+@keyframes map3d-pulse {
+  from {
+    transform: translateZ(1px) scale(0.3);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateZ(1px) scale(1.5);
+    opacity: 0;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lift {
+    transition:
+      transform 0.2s ease-out,
+      box-shadow 0.2s,
+      border-color 0.2s;
+  }
+  .lift:hover {
+    transform: perspective(700px) translateY(-4px) rotateX(4deg);
+  }
+}
+@media (hover: hover) {
+  .lift:hover {
+    border-color: var(--color-civic-400);
+    box-shadow: 0 12px 24px -12px rgb(13 148 136 / 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map3d-ring,
+  .map3d-tip {
+    animation: none;
+    transition: none;
+  }
+  .map3d-head {
+    transition: none;
+  }
 }

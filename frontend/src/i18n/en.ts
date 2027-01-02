@@ -82,6 +82,9 @@ export const en = {
   'home.status': 'Live community reports',
   'home.subtitle':
     'Report potholes, broken streetlights and overflowing bins with a photo and a pin. Neighbours confirm them, moderators track them, and everyone can see when they are fixed.',
+  'home.pin.road': 'Pothole',
+  'home.pin.light': 'Streetlight',
+  'home.pin.waste': 'Garbage',
   'home.openMap': 'Open map',
   'home.kpi.filed': 'Reports filed',
   'home.kpi.filedSub': 'public reports so far',

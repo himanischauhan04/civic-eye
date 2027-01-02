@@ -75,7 +75,7 @@ export function TextAreaField({ label, error, hint, ...props }: TextAreaFieldPro
 }
 
 export const primaryButton =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-civic-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-civic-500 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-civic-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-civic-700 disabled:cursor-not-allowed disabled:opacity-60'
 
 export const secondaryButton =
   'inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60'

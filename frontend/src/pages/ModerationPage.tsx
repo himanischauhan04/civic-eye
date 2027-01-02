@@ -101,11 +101,11 @@ export function ModerationPage() {
                 aria-pressed={status === s}
                 onClick={() => update({ status: status === s ? '' : s })}
                 className={`w-full rounded-xl border p-3 text-left shadow-sm transition-colors ${
-                  status === s ? 'border-civic-500 bg-civic-300/20' : 'border-slate-200 bg-surface hover:bg-slate-50'
+                  status === s ? 'border-civic-600 bg-civic-600 text-white' : 'border-slate-200 bg-surface hover:bg-slate-50'
                 }`}
               >
-                <span className="block font-display text-2xl font-bold text-slate-900">{summary.by_status[s]}</span>
-                <span className="block text-sm text-slate-600">{STATUS_LABELS[s]}</span>
+                <span className={`block font-display text-2xl font-bold ${status === s ? 'text-white' : 'text-slate-900'}`}>{summary.by_status[s]}</span>
+                <span className={`block text-sm ${status === s ? 'text-white' : 'text-slate-600'}`}>{STATUS_LABELS[s]}</span>
               </button>
             </li>
           ))}

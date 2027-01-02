@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CategoryIcon } from '../components/CategoryIcon'
+import { CivicMapCard } from '../components/CivicMapCard'
 import { primaryButton, secondaryButton } from '../components/FormControls'
 import { KpiCards } from '../components/KpiCards'
 import { ReportCard } from '../components/ReportCard'
@@ -35,7 +36,7 @@ const EXPLORE: { to: string; key: 'reports' | 'map' | 'faq' | 'contact'; Icon: L
 ]
 
 const pill =
-  'inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-3.5 text-sm font-medium text-slate-700 transition-colors hover:border-civic-400 hover:text-slate-900'
+  'inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-3.5 text-sm font-medium text-slate-700 transition-colors hover:border-civic-500 hover:text-civic-600'
 
 /** A civic dashboard in light, calm colours: status line, title, live numbers, quick filters, feed, explore links. */
 export function Home() {
@@ -86,18 +87,19 @@ export function Home() {
   return (
     <div>
       {/* The hero band: full width, a quiet tinted surface and a bottom border, so it reads as the page header. */}
-      <div className="border-b border-slate-200 bg-slate-100">
+      <div className="hero-band border-b">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
-          <header className="mx-auto max-w-3xl text-center">
+          <div className="grid items-center gap-4 md:grid-cols-[1.4fr_1fr] md:gap-8">
+          <header className="text-center md:text-left">
             <p className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-surface px-3 py-1 text-xs font-medium text-slate-600">
-              <span aria-hidden="true" className="size-2 rounded-full bg-leaf-500" />
+              <span aria-hidden="true" className="size-2 rounded-full bg-civic-500" />
               {t('home.status')}
             </p>
             <h1 className="page-title mt-4 text-[2rem]! md:text-5xl!">{t('home.title')}</h1>
-            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
+            <p className="mx-auto mt-4 max-w-2xl md:mx-0 text-base leading-relaxed text-slate-600 md:text-lg">
               {t('home.subtitle')}
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+            <div className="mt-6 flex flex-wrap justify-center gap-2.5 md:justify-start">
               <Link to="/reports/new" className={primaryButton}>
                 {t('nav.report')}
               </Link>
@@ -106,6 +108,8 @@ export function Home() {
               </Link>
             </div>
           </header>
+            <CivicMapCard />
+          </div>
           <div className="mx-auto mt-8 max-w-4xl md:mt-10">
             <KpiCards stats={stats} />
           </div>
@@ -188,8 +192,8 @@ export function Home() {
         <Section id="how-heading" title={t('home.how')} lead={t('home.how.lead')}>
           <ol className="grid gap-3 md:grid-cols-3">
             {STEPS.map(({ n, Icon }) => (
-              <li key={n} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4">
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-slate-100 text-civic-600">
+              <li key={n} className="lift flex items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4">
+                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-civic-500/10 text-civic-600">
                   <Icon aria-hidden="true" size={18} />
                 </span>
                 <div>
@@ -207,9 +211,9 @@ export function Home() {
               <li key={key}>
                 <Link
                   to={to}
-                  className="flex h-full items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4 transition-colors hover:border-civic-400"
+                  className="lift flex h-full items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-slate-100 text-civic-600">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-civic-500/10 text-civic-600">
                     <Icon aria-hidden="true" size={18} />
                   </span>
                   <span>
