@@ -39,6 +39,8 @@ class Report(models.Model):
     # PROTECT: a category or user with reports cannot be deleted by accident.
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="reports")
     reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reports")
+    # Hides the reporter from the public. The real account stays in `reporter`.
+    is_anonymous = models.BooleanField(default=False)
     # geography=True: distances are measured in metres on the Earth's surface.
     # Point(x, y) means Point(LONGITUDE, LATITUDE). Longitude first!
     location = gis_models.PointField(geography=True, srid=4326)

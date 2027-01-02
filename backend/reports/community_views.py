@@ -71,7 +71,8 @@ class CommentListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         report = visible_report_or_404(self.request, self.kwargs["report_id"])
-        return Comment.objects.filter(report=report).select_related("author", "hidden_by").prefetch_related("images")
+        comments = Comment.objects.filter(report=report).select_related("author", "hidden_by", "report")
+        return comments.prefetch_related("images")
 
     def create(self, request, *args, **kwargs):
         report = visible_report_or_404(request, self.kwargs["report_id"])

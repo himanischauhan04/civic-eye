@@ -43,7 +43,7 @@ export interface Category {
 }
 
 export interface PublicUser {
-  id: number
+  id: number | null // null when the person is masked on an anonymous report
   display_name: string
 }
 
@@ -107,6 +107,7 @@ export interface ReportSummary {
   address: string
   thumbnail: string | null
   reporter: PublicUser
+  is_anonymous: boolean
   created_at: string
   vote_counts: VoteCounts
   comments_count: number

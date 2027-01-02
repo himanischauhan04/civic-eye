@@ -83,6 +83,7 @@ export const hi: Messages = {
   'home.pin.road': 'गड्ढा',
   'home.pin.light': 'स्ट्रीटलाइट',
   'home.pin.waste': 'कचरा',
+  'report.anonymous': 'गुमनाम',
   'home.openMap': 'नक्शा खोलें',
   'home.kpi.filed': 'दर्ज रिपोर्ट',
   'home.kpi.filedSub': 'अब तक की सार्वजनिक रिपोर्ट',

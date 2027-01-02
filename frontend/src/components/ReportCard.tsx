@@ -64,7 +64,7 @@ export function ReportCard({ report }: { report: ReportSummary }) {
             </>
           )}
           <span>
-            {report.reporter.display_name} · {formatDate(report.created_at)}
+            {report.reporter.id === null ? t('report.anonymous') : report.reporter.display_name} · {formatDate(report.created_at)}
           </span>
         </p>
       </div>

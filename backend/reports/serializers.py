@@ -10,6 +10,20 @@ from . import policies, workflow
 from .images import process_image
 from .models import Category, Comment, ProofImage, Report, ReportImage, Status, StatusHistory, Vote, VoteKind
 
+ANONYMOUS_USER = {"id": None, "display_name": "Anonymous"}
+
+
+def public_person(person, report, request):
+    """The one place that decides whether a person's identity may be shown in connection with a report."""
+    if person is None:
+        return None
+    viewer = getattr(request, "user", None)
+    hidden = report.is_anonymous and person.pk == report.reporter_id
+    allowed = bool(viewer and viewer.is_authenticated) and (
+        viewer.pk == report.reporter_id or viewer.is_moderator or viewer.is_staff
+    )
+    return dict(ANONYMOUS_USER) if hidden and not allowed else PublicUserSerializer(person).data
+
 
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -26,16 +40,19 @@ class ReportImageSerializer(serializers.ModelSerializer):
 
 
 class StatusHistorySerializer(serializers.ModelSerializer):
-    changed_by = PublicUserSerializer(read_only=True)
+    changed_by = serializers.SerializerMethodField()
 
     class Meta:
         model = StatusHistory
         fields = ["old_status", "new_status", "changed_by", "note", "changed_at"]
 
+    def get_changed_by(self, entry):
+        return public_person(entry.changed_by, entry.report, self.context.get("request"))
+
 
 class ReportListSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
-    reporter = PublicUserSerializer(read_only=True)
+    reporter = serializers.SerializerMethodField()
     latitude = serializers.SerializerMethodField()
     longitude = serializers.SerializerMethodField()
     thumbnail = serializers.SerializerMethodField()
@@ -46,8 +63,12 @@ class ReportListSerializer(serializers.ModelSerializer):
         model = Report
         fields = [
             "id", "title", "category", "status", "latitude", "longitude",
-            "address", "thumbnail", "reporter", "created_at", "vote_counts", "comments_count",
+            "address", "thumbnail", "reporter", "is_anonymous", "created_at", "vote_counts",
+            "comments_count",
         ]  # fmt: skip
+
+    def get_reporter(self, report):
+        return public_person(report.reporter, report, self.context.get("request"))
 
     def get_vote_counts(self, report):
         # Filled in by selectors.base_queryset(): the numbers come from the same query as the report itself.
@@ -166,6 +187,7 @@ class ReportCreateSerializer(serializers.Serializer):
     latitude = serializers.FloatField(min_value=-90, max_value=90, validators=[_finite])
     longitude = serializers.FloatField(min_value=-180, max_value=180, validators=[_finite])
     address = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    is_anonymous = serializers.BooleanField(required=False, default=False)
     images = serializers.ListField(
         child=serializers.FileField(),
         min_length=1,
@@ -329,7 +351,7 @@ class CommentInputSerializer(serializers.Serializer):
 class CommentSerializer(serializers.ModelSerializer):
     """A hidden comment shows only a placeholder flag to everyone except moderators and admins."""
 
-    author = PublicUserSerializer(read_only=True)
+    author = serializers.SerializerMethodField()
     body = serializers.SerializerMethodField()
     images = serializers.SerializerMethodField()
     hidden_by = serializers.SerializerMethodField()
@@ -341,6 +363,10 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def _staff(self):
         return policies.can_hide_comment(self.context["request"].user)
+
+    def get_author(self, comment):
+        # Otherwise the reporter's own comments would give an anonymous report away.
+        return public_person(comment.author, comment.report, self.context.get("request"))
 
     def get_body(self, comment):
         return "" if comment.is_hidden and not self._staff() else comment.body

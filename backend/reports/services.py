@@ -29,7 +29,7 @@ def enforce_daily_limit(user):
 
 
 @transaction.atomic
-def create_report(*, user, title, description, category, latitude, longitude, address, images):
+def create_report(*, user, title, description, category, latitude, longitude, address, images, is_anonymous=False):
     """`images` are already-validated ProcessedImage objects (see images.py)."""
     enforce_daily_limit(user)
     report = Report.objects.create(
@@ -39,6 +39,7 @@ def create_report(*, user, title, description, category, latitude, longitude, ad
         reporter=user,
         location=Point(longitude, latitude, srid=4326),  # longitude first
         address=address,
+        is_anonymous=is_anonymous,
     )
     for position, processed in enumerate(images):
         ReportImage.objects.create(

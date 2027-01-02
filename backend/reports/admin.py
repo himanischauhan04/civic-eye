@@ -35,7 +35,7 @@ class StatusHistoryInline(admin.TabularInline):
 
 @admin.register(Report)
 class ReportAdmin(GISModelAdmin):
-    list_display = ("id", "title", "category", "status", "reporter", "created_at")
+    list_display = ("id", "title", "category", "status", "reporter", "is_anonymous", "created_at")
     list_filter = ("status", "category")
     search_fields = ("title", "description", "reporter__email")
     # Status is read-only on purpose: changing it must also write a history row. That workflow arrives in Step 6.

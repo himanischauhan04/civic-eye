@@ -40,6 +40,7 @@ export function NewReport() {
   const [point, setPoint] = useState<Point | null>(null)
   const [focus, setFocus] = useState<Point | null>(null) // set to move the map's camera
   const [address, setAddress] = useState('')
+  const [anonymous, setAnonymous] = useState(false)
 
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState('')
@@ -106,6 +107,7 @@ export function NewReport() {
     form.append('latitude', point!.latitude.toFixed(6))
     form.append('longitude', point!.longitude.toFixed(6))
     if (address.trim()) form.append('address', address.trim())
+    if (anonymous) form.append('is_anonymous', 'true')
     files.forEach((file) => form.append('images', file))
 
     setSubmitting(true)
@@ -209,6 +211,22 @@ export function NewReport() {
             error={errors.address}
           />
         </fieldset>
+
+        <div>
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={anonymous}
+              onChange={(e) => setAnonymous(e.target.checked)}
+              aria-describedby="anonymous-help"
+              className="size-4 accent-civic-600"
+            />
+            Post anonymously
+          </label>
+          <p id="anonymous-help" className="mt-1 text-xs text-slate-500">
+            The public sees “Anonymous”. Moderators can still see your account, to prevent spam.
+          </p>
+        </div>
 
         <button type="submit" disabled={submitting} className={`${primaryButton} w-full sm:w-auto`}>
           {submitting ? 'Sending...' : 'Send report'}

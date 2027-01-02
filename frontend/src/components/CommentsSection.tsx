@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/context'
 import { EyeOff, MessageCircle } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -23,10 +24,12 @@ function Comment({
   onChanged: (c: CommentItem) => void
   onDeleted: (id: number) => void
 }) {
+  const { t } = useI18n()
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const { permissions } = comment
+  const authorName = comment.author.id === null ? t('report.anonymous') : comment.author.display_name
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -44,7 +47,7 @@ function Comment({
   return (
     <li className="py-4 first:pt-0 last:pb-0">
       <p className="text-sm text-slate-600">
-        <span className="font-semibold text-slate-900">{comment.author.display_name}</span> ·{' '}
+        <span className="font-semibold text-slate-900">{authorName}</span> ·{' '}
         {formatDateTime(comment.created_at)}
         {comment.is_hidden && !placeholder && (
           <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
@@ -59,7 +62,7 @@ function Comment({
       ) : (
         <>
           <p className="mt-1 whitespace-pre-wrap break-words text-slate-800">{comment.body}</p>
-          <ProofPhotos images={comment.images} label={`Photos from ${comment.author.display_name}`} />
+          <ProofPhotos images={comment.images} label={`Photos from ${authorName}`} />
         </>
       )}
 

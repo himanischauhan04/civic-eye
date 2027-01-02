@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/context'
 import { Calendar, MapPin, Pencil, Trash2, User as UserIcon } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -56,6 +57,7 @@ function Gallery({ report }: { report: Report }) {
 }
 
 function History({ report }: { report: Report }) {
+  const { t } = useI18n()
   return (
     <section aria-labelledby="history-heading" className="rounded-lg border border-slate-200 bg-surface p-4">
       <h2 id="history-heading" className="section-title">
@@ -72,7 +74,7 @@ function History({ report }: { report: Report }) {
               {item.old_status === '' ? 'Reported' : `Marked ${STATUS_LABELS[item.new_status].toLowerCase()}`}
             </p>
             <p className="text-sm text-slate-600">
-              {item.changed_by ? `by ${item.changed_by.display_name} · ` : ''}
+              {item.changed_by ? `by ${item.changed_by.id === null ? t('report.anonymous') : item.changed_by.display_name} · ` : ''}
               {formatDateTime(item.changed_at)}
             </p>
             {item.note && <p className="mt-1 text-sm text-slate-700">{item.note}</p>}
@@ -181,6 +183,7 @@ function EditForm({
 }
 
 export function ReportDetail() {
+  const { t } = useI18n()
   const { id } = useParams()
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
@@ -391,7 +394,7 @@ export function ReportDetail() {
                   <UserIcon aria-hidden="true" size={16} />
                   <span className="sr-only">Reported by</span>
                 </dt>
-                <dd className="text-slate-800">{report.reporter.display_name}</dd>
+                <dd className="text-slate-800">{report.reporter.id === null ? t('report.anonymous') : report.reporter.display_name}</dd>
               </div>
               <div className="flex gap-3">
                 <dt className="mt-0.5 text-slate-500">

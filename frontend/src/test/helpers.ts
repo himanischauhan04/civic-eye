@@ -47,6 +47,7 @@ export function summary(overrides: Record<string, unknown> = {}) {
     address: 'NIT Goa Road',
     thumbnail: 'http://localhost/media/a.jpg',
     reporter: { id: 1, display_name: 'Asha' },
+    is_anonymous: false,
     created_at: '2026-12-27T09:30:00Z',
     vote_counts: { STILL_EXISTS: 0, ALREADY_FIXED: 0, INCORRECT: 0 },
     comments_count: 0,

@@ -85,6 +85,7 @@ export const en = {
   'home.pin.road': 'Pothole',
   'home.pin.light': 'Streetlight',
   'home.pin.waste': 'Garbage',
+  'report.anonymous': 'Anonymous',
   'home.openMap': 'Open map',
   'home.kpi.filed': 'Reports filed',
   'home.kpi.filedSub': 'public reports so far',
