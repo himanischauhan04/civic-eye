@@ -83,7 +83,7 @@ export function VotePanel({ report, onChanged }: { report: ReportDetail; onChang
 
   return (
     <section aria-labelledby="verify-heading" className="rounded-lg border border-slate-200 bg-surface p-4">
-      <h2 id="verify-heading" className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
+      <h2 id="verify-heading" className="section-title flex items-center gap-2">
         <ShieldQuestion aria-hidden="true" size={18} className="text-civic-600" />
         Is this still a problem?
       </h2>

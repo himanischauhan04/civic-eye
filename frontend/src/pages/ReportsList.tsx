@@ -85,13 +85,11 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
   const filtersActive = Boolean(search || category || status || following)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
+    <div className="page">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">
-            {mine ? t('list.titleMine') : t('list.title')}
-          </h1>
-          <p className="mt-0.5 text-sm text-slate-600">{mine ? t('list.leadMine') : t('list.lead')}</p>
+          <h1 className="page-title">{mine ? t('list.titleMine') : t('list.title')}</h1>
+          <p className="mt-1.5 text-base text-slate-600">{mine ? t('list.leadMine') : t('list.lead')}</p>
         </div>
         <Link to="/reports/new" className={primaryButton}>
           <Plus aria-hidden="true" size={18} />

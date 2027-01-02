@@ -73,7 +73,7 @@ class AdminStatsView(APIView):
 
 
 class PublicStatsView(APIView):
-    """Three public numbers for the home page.
+    """Public numbers for the home page: three totals plus a count per category.
 
     Counts only what every visitor may see (so Rejected reports are never counted, the same rule as the public list).
     filed = all public reports, resolved = Resolved, pending = still waiting for a fix (filed - resolved).
@@ -90,6 +90,10 @@ class PublicStatsView(APIView):
                 "filed": counts["filed"],
                 "pending": counts["filed"] - counts["resolved"],
                 "resolved": counts["resolved"],
+                # How many public reports each category has, e.g. {"pothole": 12}. Categories with none are left out.
+                "by_category": {
+                    row["category__slug"]: row["n"] for row in public.values("category__slug").annotate(n=Count("id"))
+                },
             }
         )
         response["Cache-Control"] = "public, max-age=60"  # a minute old is fine for a home-page counter

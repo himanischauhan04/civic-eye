@@ -19,7 +19,7 @@ export function ReportCard({ report }: { report: ReportSummary }) {
   const votes = voteTotal(report)
   return (
     <article className="group relative flex overflow-hidden rounded-lg border border-slate-200 bg-surface transition-colors focus-within:ring-2 focus-within:ring-civic-400 hover:border-slate-300 sm:flex-col">
-      <div className="w-24 shrink-0 overflow-hidden bg-slate-100 sm:aspect-[16/9] sm:w-full">
+      <div className="relative w-24 shrink-0 overflow-hidden bg-slate-100 sm:aspect-[16/9] sm:w-full">
         {report.thumbnail ? (
           <img src={report.thumbnail} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
@@ -28,28 +28,29 @@ export function ReportCard({ report }: { report: ReportSummary }) {
             <span className="sr-only">{t('list.noPhoto')}</span>
           </div>
         )}
+        {/* The status sits on the photo, so the eye reads: what state, then what it is, then where and when. */}
+        <span className="absolute top-2 left-2">
+          <StatusBadge status={report.status} />
+        </span>
       </div>
       <div className="min-w-0 flex-1 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1 text-xs text-slate-600">
-            <CategoryIcon name={report.category.icon} size={14} className="shrink-0 text-civic-600" />
-            <span className="truncate">{report.category.name}</span>
-          </span>
-          <StatusBadge status={report.status} />
-        </div>
-        <h3 className="mt-1.5 line-clamp-2 text-sm font-semibold leading-snug text-slate-900">
+        <p className="flex items-center gap-1 text-xs font-medium text-slate-500">
+          <CategoryIcon name={report.category.icon} size={13} className="shrink-0 text-civic-600" />
+          <span className="truncate">{report.category.name}</span>
+        </p>
+        <h3 className="mt-1 line-clamp-2 text-[0.95rem] leading-snug font-semibold text-slate-900">
           {/* The whole card is clickable: this link's ::after stretches over the card. */}
           <Link to={`/reports/${report.id}`} className="outline-none after:absolute after:inset-0 after:content-['']">
             {report.title}
           </Link>
         </h3>
-        <p className="mt-1 flex items-center gap-1 text-xs text-slate-600">
+        <p className="meta-text mt-1.5 flex items-center gap-1">
           <MapPin aria-hidden="true" size={12} className="shrink-0" />
           <span className="truncate">
             {report.address || `${report.latitude.toFixed(4)}, ${report.longitude.toFixed(4)}`}
           </span>
         </p>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
+        <p className="meta-text mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
           {(votes > 0 || report.comments_count > 0) && (
             <>
               <span className="flex items-center gap-1">

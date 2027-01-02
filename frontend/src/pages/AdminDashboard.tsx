@@ -66,7 +66,7 @@ function Stats() {
         className="mt-6 rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="chart-heading" className="font-display text-lg font-bold text-slate-900">
+          <h2 id="chart-heading" className="section-title">
             New reports per day
           </h2>
           <div className="w-44">
@@ -98,7 +98,7 @@ function Stats() {
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <section aria-labelledby="status-stats" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
-          <h2 id="status-stats" className="font-display text-lg font-bold text-slate-900">
+          <h2 id="status-stats" className="section-title">
             By status
           </h2>
           <dl className="mt-3 divide-y divide-slate-100">
@@ -110,8 +110,11 @@ function Stats() {
             ))}
           </dl>
         </section>
-        <section aria-labelledby="category-stats" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
-          <h2 id="category-stats" className="font-display text-lg font-bold text-slate-900">
+        <section
+          aria-labelledby="category-stats"
+          className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
+        >
+          <h2 id="category-stats" className="section-title">
             By category
           </h2>
           <dl className="mt-3 divide-y divide-slate-100">
@@ -172,8 +175,11 @@ function Users() {
   }
 
   return (
-    <section aria-labelledby="users-heading" className="mt-8 rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
-      <h2 id="users-heading" className="font-display text-lg font-bold text-slate-900">
+    <section
+      aria-labelledby="users-heading"
+      className="mt-8 rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
+    >
+      <h2 id="users-heading" className="section-title">
         People and roles
       </h2>
       <p className="mt-1 text-sm text-slate-600">
@@ -303,7 +309,7 @@ function Users() {
 export function AdminDashboard() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <h1 className="font-display text-3xl font-bold text-slate-900">Admin dashboard</h1>
+      <h1 className="page-title">Admin dashboard</h1>
       <p className="mt-1 text-slate-600">How the platform is doing, and who can do what.</p>
       <Stats />
       <Users />

@@ -22,6 +22,12 @@ export function Footer() {
           <Link to="/reports/new" className="hover:text-slate-900 hover:underline">
             {t('nav.report')}
           </Link>
+          <Link to="/faq" className="hover:text-slate-900 hover:underline">
+            {t('footer.faq')}
+          </Link>
+          <Link to="/contact" className="hover:text-slate-900 hover:underline">
+            {t('footer.contact')}
+          </Link>
         </nav>
         <p className="text-xs text-slate-500">{t('footer.copyright', { year: YEAR })}</p>
       </div>

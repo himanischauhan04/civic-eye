@@ -43,3 +43,12 @@ DNS records (SPF/DKIM) fixes it properly; that is part of the later hardening st
 ## If a key leaks
 
 In Brevo delete the API key, create a new one and update Render. Nothing else changes.
+
+## Contact & Support form (Step U3)
+
+The public form on `/contact` emails each message to you through the same Brevo setup as the sign-up codes.
+
+1. On Render, add one environment variable: `SUPPORT_EMAIL` = the inbox where you want to read messages (your own address).
+2. Redeploy. Until it is set, the form answers "not set up yet" (HTTP 503), so nothing is silently lost.
+3. Messages arrive from your `DEFAULT_FROM_EMAIL` sender, with **Reply-To** set to the person who wrote, so pressing Reply answers them.
+4. Limits: 5 messages an hour per visitor address; a hidden spam-trap field silently drops bots.

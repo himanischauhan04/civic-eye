@@ -31,7 +31,7 @@ export function StatusPanel({
   if (!isStaff) return null
 
   const heading = (
-    <h2 id="status-heading" className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
+    <h2 id="status-heading" className="section-title flex items-center gap-2">
       <ShieldCheck aria-hidden="true" size={18} className="text-civic-600" />
       Change status
     </h2>

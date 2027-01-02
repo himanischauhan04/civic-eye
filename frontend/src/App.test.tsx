@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 /** What the Home page asks for besides the session. */
 function homeData(url: string) {
-  if (url === '/api/stats/') return { status: 200, body: { filed: 3, pending: 2, resolved: 1 } }
+  if (url === '/api/stats/') return { status: 200, body: { filed: 3, pending: 2, resolved: 1, by_category: {} } }
   if (url === '/api/categories/') return { status: 200, body: CATEGORIES }
   if (url.startsWith('/api/reports/')) return { status: 200, body: page([]) }
   return null

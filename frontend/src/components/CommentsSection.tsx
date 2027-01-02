@@ -217,7 +217,7 @@ export function CommentsSection({ report, onChanged }: { report: ReportDetail; o
   const visibleCount = report.comments_count
   return (
     <section aria-labelledby="comments-heading" className="rounded-lg border border-slate-200 bg-surface p-4">
-      <h2 id="comments-heading" className="flex items-center gap-2 font-display text-lg font-bold text-slate-900">
+      <h2 id="comments-heading" className="section-title flex items-center gap-2">
         <MessageCircle aria-hidden="true" size={18} className="text-civic-600" />
         Comments ({visibleCount})
       </h2>

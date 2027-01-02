@@ -73,7 +73,7 @@ export function PhotoManager({ report, onChange }: Props) {
       aria-busy={busy}
       className="rounded-lg border border-slate-200 bg-surface p-4"
     >
-      <h2 id="photos-heading" className="font-display text-lg font-bold text-slate-900">
+      <h2 id="photos-heading" className="section-title">
         Photos
       </h2>
       <p className="mt-1 text-sm text-slate-600">

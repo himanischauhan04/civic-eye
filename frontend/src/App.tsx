@@ -7,6 +7,8 @@ import { Layout } from './components/Layout'
 import { PageMessage } from './components/PageMessage'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Account } from './pages/Account'
+import { Contact } from './pages/Contact'
+import { Faq } from './pages/Faq'
 import { Home } from './pages/Home'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { Login } from './pages/Login'
@@ -41,6 +43,8 @@ export default function App() {
                 <Route path="reports" element={<ReportsList />} />
                 <Route path="reports/:id" element={<ReportDetail />} />
                 <Route path="map" element={<MapPage />} />
+                <Route path="faq" element={<Faq />} />
+                <Route path="contact" element={<Contact />} />
                 {/* Everything inside needs a login */}
                 <Route element={<ProtectedRoute />}>
                   <Route path="reports/new" element={<NewReport />} />

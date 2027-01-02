@@ -43,6 +43,9 @@ class BrevoEmailBackend(BaseEmailBackend):
             "subject": message.subject,
             "textContent": message.body,
         }
+        if message.reply_to:
+            # Lets "Reply" in the inbox go to the person who wrote, e.g. from the contact form.
+            payload["replyTo"] = {"email": parseaddr(message.reply_to[0])[1]}
         request = urllib.request.Request(
             settings.BREVO_API_URL,
             data=json.dumps(payload).encode(),

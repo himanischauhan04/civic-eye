@@ -128,7 +128,7 @@ export function NewReport() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
-      <h1 className="font-display text-3xl font-bold text-slate-900">Report a problem</h1>
+      <h1 className="page-title">Report a problem</h1>
       <p className="mt-1 text-slate-600">Add a photo and the place. Everyone can see your report once you send it.</p>
 
       <form

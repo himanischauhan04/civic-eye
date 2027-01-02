@@ -124,7 +124,8 @@ Email codes: 6 digits, valid 10 minutes, usable once, dead after 5 wrong guesses
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/api/categories/` | P | Active categories, ordered by `sort_order`. Not paginated. |
-| GET | `/api/stats/` | P | Three public numbers for the home page: `{ "filed": 33, "pending": 33, "resolved": 0 }`. `filed` counts every report except Rejected (so the same for every visitor, whoever is logged in); `resolved` is Resolved; `pending` is `filed - resolved` (every status still waiting for a fix). One database query; `Cache-Control: public, max-age=60`. |
+| GET | `/api/stats/` | P | Public numbers for the home page: `{ "filed": 33, "pending": 33, "resolved": 0, "by_category": { "pothole": 24, "garbage": 5 } }`. `filed` counts every report except Rejected (so the same for every visitor); `resolved` is Resolved; `pending` is `filed - resolved`; `by_category` counts public reports per category slug (categories with none are left out). Two database queries; `Cache-Control: public, max-age=60`. |
+| POST | `/api/contact/` | P | Contact & Support form. Body: `{ name (1-100), email, topic (support \| bug \| feedback \| other), message (10-2000), website (hidden spam trap, must be empty) }`. `201 { detail }` and the message is emailed to `SUPPORT_EMAIL` with Reply-To set to the sender. `400` field errors. `429` after 5 messages an hour per IP. `503` if `SUPPORT_EMAIL` is not set or the mail could not be sent. A filled `website` field answers `201` but sends nothing. |
 
 ### Reports (Step 4)
 

@@ -212,4 +212,6 @@ export interface PublicStats {
   filed: number
   pending: number
   resolved: number
+  /** Public reports per category slug, e.g. { pothole: 12 }. Categories with none are missing. */
+  by_category: Record<string, number>
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { useI18n } from '../i18n/context'
 import { AuthShell } from '../components/AuthShell'
 import { Field } from '../components/Field'
 import { FormError, SubmitButton } from '../components/FormParts'
@@ -8,6 +9,7 @@ import { describeError } from '../lib/api'
 
 export function Register() {
   const { user, register } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
@@ -26,7 +28,7 @@ export function Register() {
     setFieldErrors({})
     if (password !== confirm) {
       // A convenience check for the user. The server still validates everything that matters.
-      setFieldErrors({ confirm: 'Passwords do not match.' })
+      setFieldErrors({ confirm: t('auth.mismatch') })
       return
     }
     setSubmitting(true)
@@ -45,13 +47,13 @@ export function Register() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="It takes a minute. You need an account to report problems and confirm other people's reports."
+      title={t('auth.register.title')}
+      subtitle={t('auth.register.subtitle')}
       footer={
         <>
-          Already registered?{' '}
+          {t('auth.alreadyRegistered')}{' '}
           <Link to="/login" className="font-medium text-civic-300 underline underline-offset-4 hover:text-white">
-            Log in
+            {t('auth.login')}
           </Link>
         </>
       }
@@ -60,7 +62,7 @@ export function Register() {
         {error && <FormError message={error} />}
         <Field
           variant="dark"
-          label="Email"
+          label={t('auth.email')}
           type="email"
           autoComplete="email"
           value={email}
@@ -70,7 +72,7 @@ export function Register() {
         />
         <Field
           variant="dark"
-          label="Display name"
+          label={t('auth.displayName')}
           autoComplete="nickname"
           maxLength={50}
           value={displayName}
@@ -80,7 +82,7 @@ export function Register() {
         />
         <Field
           variant="dark"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           autoComplete="new-password"
           value={password}
@@ -90,7 +92,7 @@ export function Register() {
         />
         <Field
           variant="dark"
-          label="Confirm password"
+          label={t('auth.confirmPassword')}
           type="password"
           autoComplete="new-password"
           value={confirm}
@@ -101,7 +103,7 @@ export function Register() {
         <p className="text-xs leading-relaxed text-slate-400">
           Use at least 8 characters. Avoid common passwords and anything similar to your email.
         </p>
-        <SubmitButton submitting={submitting}>{submitting ? 'Creating account...' : 'Register'}</SubmitButton>
+        <SubmitButton submitting={submitting}>{submitting ? t('auth.creating') : t('auth.register')}</SubmitButton>
       </form>
     </AuthShell>
   )

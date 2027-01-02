@@ -174,3 +174,28 @@ body {
 .pin--selected::after {
   inset: 8px;
 }
+
+/*
+ * The type scale, in one place, so every page has the same hierarchy:
+ *   page-title     the one h1 of a page: large, extra bold, tight letter spacing
+ *   section-title  an h2 that starts a section: smaller, bold, always with space above (see <Section>)
+ *   kpi-number     a big figure on a stat card: tabular digits so numbers line up
+ *   meta-text      dates, counts, helper lines: small and muted
+ * Body copy stays slate-600; only titles use slate-900, so the eye finds the headings first.
+ */
+@utility page-title {
+  @apply font-display text-[1.75rem] leading-[1.12] font-extrabold tracking-[-0.02em] text-slate-900 sm:text-[2.25rem];
+}
+@utility section-title {
+  @apply font-display text-lg leading-snug font-bold tracking-[-0.01em] text-slate-900;
+}
+@utility kpi-number {
+  @apply font-display text-4xl leading-none font-extrabold tracking-[-0.03em] text-slate-900 tabular-nums;
+}
+@utility meta-text {
+  @apply text-[0.8rem] leading-snug text-slate-500;
+}
+/* One width and one side gutter for every public page. */
+@utility page {
+  @apply mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8;
+}

@@ -58,7 +58,7 @@ function Gallery({ report }: { report: Report }) {
 function History({ report }: { report: Report }) {
   return (
     <section aria-labelledby="history-heading" className="rounded-lg border border-slate-200 bg-surface p-4">
-      <h2 id="history-heading" className="font-display text-lg font-bold text-slate-900">
+      <h2 id="history-heading" className="section-title">
         History
       </h2>
       <ol className="mt-4 space-y-5 border-l-2 border-slate-200 pl-5">
@@ -126,7 +126,7 @@ function EditForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-lg border border-slate-200 bg-surface p-4">
-      <h2 className="font-display text-lg font-bold text-slate-900">Edit report</h2>
+      <h2 className="section-title">Edit report</h2>
       <p className="text-sm text-slate-600">
         You can change the text and the photos while the report is pending. The place cannot be changed.
       </p>
@@ -271,7 +271,7 @@ export function ReportDetail() {
               {report.category.name}
             </span>
           </div>
-          <h1 className="mt-1.5 break-words font-display text-2xl font-bold text-slate-900">{report.title}</h1>
+          <h1 className="page-title mt-2 break-words">{report.title}</h1>
         </div>
         {(report.permissions.can_edit || report.permissions.can_delete || report.community.can_follow) && !editing && (
           <div className="flex flex-wrap items-start gap-2">
@@ -356,7 +356,7 @@ export function ReportDetail() {
               aria-labelledby="description-heading"
               className="rounded-lg border border-slate-200 bg-surface p-4"
             >
-              <h2 id="description-heading" className="font-display text-base font-bold text-slate-900">
+              <h2 id="description-heading" className="section-title">
                 Description
               </h2>
               <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed text-slate-800">

@@ -134,3 +134,18 @@ def test_a_real_http_request_reaches_a_server_with_the_right_shape():
     server.server_close()
     assert seen["path"] == "/v3/smtp/email" and seen["key"] == "test-key"
     assert seen["body"]["textContent"] == "Body 111111"
+
+
+@override_settings(**SETTINGS)
+def test_a_reply_to_address_is_passed_on_to_brevo():
+    with mock.patch("urllib.request.urlopen", return_value=FakeResponse()) as urlopen:
+        EmailMessage("Hi", "Body", None, ["a@example.com"], reply_to=["Ravi <ravi@example.com>"]).send()
+    body = json.loads(urlopen.call_args.args[0].data)
+    assert body["replyTo"] == {"email": "ravi@example.com"}
+
+
+@override_settings(**SETTINGS)
+def test_no_reply_to_means_no_replyto_field():
+    with mock.patch("urllib.request.urlopen", return_value=FakeResponse()) as urlopen:
+        send_mail("Hi", "Body", None, ["a@example.com"])
+    assert "replyTo" not in json.loads(urlopen.call_args.args[0].data)

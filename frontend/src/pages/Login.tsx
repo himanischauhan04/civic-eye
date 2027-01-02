@@ -5,9 +5,11 @@ import { AuthShell } from '../components/AuthShell'
 import { Field } from '../components/Field'
 import { FormError, SubmitButton } from '../components/FormParts'
 import { describeError, isEmailNotVerified } from '../lib/api'
+import { useI18n } from '../i18n/context'
 
 export function Login() {
   const { user, login } = useAuth()
+  const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
   const locationState = location.state as { from?: string; notice?: string } | null
@@ -35,7 +37,7 @@ export function Login() {
         navigate('/verify-email', {
           state: {
             email: unverifiedEmail || email,
-            notice: 'Your email is not verified yet. Enter the code we sent you, or ask for a new one below.',
+            notice: t('auth.notVerified'),
           },
         })
         return
@@ -50,13 +52,13 @@ export function Login() {
 
   return (
     <AuthShell
-      title="Log in"
-      subtitle="Welcome back. Log in to report problems and follow them until they are fixed."
+      title={t('auth.login')}
+      subtitle={t('auth.login.subtitle')}
       footer={
         <>
-          New here?{' '}
+          {t('auth.newHere')}{' '}
           <Link to="/register" className="font-medium text-civic-300 underline underline-offset-4 hover:text-white">
-            Create an account
+            {t('auth.createAccount')}
           </Link>
         </>
       }
@@ -70,7 +72,7 @@ export function Login() {
         {error && <FormError message={error} />}
         <Field
           variant="dark"
-          label="Email"
+          label={t('auth.email')}
           type="email"
           autoComplete="email"
           value={email}
@@ -80,7 +82,7 @@ export function Login() {
         />
         <Field
           variant="dark"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           autoComplete="current-password"
           value={password}
@@ -90,10 +92,10 @@ export function Login() {
         />
         <div className="text-right text-sm">
           <Link to="/forgot-password" className="text-civic-300 underline underline-offset-4 hover:text-white">
-            Forgot password?
+            {t('auth.forgot')}
           </Link>
         </div>
-        <SubmitButton submitting={submitting}>{submitting ? 'Logging in...' : 'Log in'}</SubmitButton>
+        <SubmitButton submitting={submitting}>{submitting ? t('auth.loggingIn') : t('auth.login')}</SubmitButton>
       </form>
     </AuthShell>
   )

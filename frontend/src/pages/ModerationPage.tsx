@@ -85,7 +85,7 @@ export function ModerationPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <h1 className="font-display text-3xl font-bold text-slate-900">Moderation</h1>
+      <h1 className="page-title">Moderation</h1>
       <p className="mt-1 text-slate-600">
         {summary?.oldest_pending_at
           ? `The oldest pending report was sent ${formatAge(summary.oldest_pending_at)}.`

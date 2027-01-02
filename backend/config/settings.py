@@ -154,6 +154,8 @@ elif os.environ.get("EMAIL_HOST"):
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "CivicEye <noreply@localhost>")
+# Where messages from the Contact & Support form are delivered. Empty = the form answers "not set up yet".
+SUPPORT_EMAIL = env("SUPPORT_EMAIL", "")
 
 # Photos
 MAX_IMAGES_PER_REPORT = 5
@@ -181,6 +183,7 @@ REST_FRAMEWORK = {
         "vote": "60/hour",
         "comment": "30/hour",
         "follow": "60/hour",
+        "contact": "5/hour",  # the public contact form, per IP
         "code": "20/hour",  # asking for an email code (register, resend, forgot password), per IP
     },
 }
