@@ -54,7 +54,7 @@ export function EvidenceList({
 
   if (totalVotes === 0 || (items.length === 0 && !error)) return null
   return (
-    <section aria-labelledby="evidence-heading" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
+    <section aria-labelledby="evidence-heading" className="rounded-lg border border-slate-200 bg-surface p-4">
       <h2 id="evidence-heading" className="font-display text-lg font-bold text-slate-900">
         Photo evidence
       </h2>

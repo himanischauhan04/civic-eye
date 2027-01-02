@@ -1,4 +1,6 @@
-import { STATUS_LABELS, type ReportStatus } from '../types'
+import { useI18n } from '../i18n/context'
+import type { MessageKey } from '../i18n/en'
+import type { ReportStatus } from '../types'
 
 const STYLES: Record<ReportStatus, string> = {
   PENDING: 'bg-amber-100 text-amber-900',
@@ -10,9 +12,12 @@ const STYLES: Record<ReportStatus, string> = {
 }
 
 export function StatusBadge({ status }: { status: ReportStatus }) {
+  const { t } = useI18n()
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES[status]}`}>
-      {STATUS_LABELS[status]}
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs whitespace-nowrap font-semibold ${STYLES[status]}`}
+    >
+      {t(`status.${status}` as MessageKey)}
     </span>
   )
 }

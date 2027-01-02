@@ -8,9 +8,12 @@ import { Pagination } from '../components/Pagination'
 import { ReportCard } from '../components/ReportCard'
 import { describeError } from '../lib/api'
 import { reportsApi, type ReportQuery } from '../lib/reports'
-import { STATUS_LABELS, type Category, type Paginated, type ReportStatus, type ReportSummary } from '../types'
+import { useI18n } from '../i18n/context'
+import type { MessageKey } from '../i18n/en'
+import type { Category, Paginated, ReportStatus, ReportSummary } from '../types'
 
 const PAGE_SIZE = 20
+const STATUSES: ReportStatus[] = ['PENDING', 'UNDER_REVIEW', 'ACKNOWLEDGED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED']
 
 /** Shows every report (mine=false) or only the logged-in user's reports (mine=true). */
 export function ReportsList({ mine = false }: { mine?: boolean }) {
@@ -22,6 +25,7 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
   const ordering = params.get('ordering') === 'created_at' ? 'created_at' : '-created_at'
   const page = Math.max(1, Number(params.get('page')) || 1)
   const { user } = useAuth()
+  const { t } = useI18n()
   // "Following" only makes sense when logged in (the server answers 401 to anonymous visitors).
   const following = params.get('following') === 'true' && user !== null
 
@@ -79,71 +83,72 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
   }
 
   const filtersActive = Boolean(search || category || status || following)
-  const title = mine ? 'My reports' : 'Reports'
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-slate-900">{title}</h1>
-          <p className="mt-1 text-slate-600">
-            {mine ? 'Everything you have reported.' : 'Problems reported by people in the community.'}
-          </p>
+          <h1 className="font-display text-2xl font-bold text-slate-900">
+            {mine ? t('list.titleMine') : t('list.title')}
+          </h1>
+          <p className="mt-0.5 text-sm text-slate-600">{mine ? t('list.leadMine') : t('list.lead')}</p>
         </div>
         <Link to="/reports/new" className={primaryButton}>
           <Plus aria-hidden="true" size={18} />
-          Report a problem
+          {t('nav.report')}
         </Link>
       </div>
 
       <form
         onSubmit={submitSearch}
         role="search"
-        className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-surface p-4 shadow-sm md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end"
+        className="mt-4 grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-surface p-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end"
       >
-        <Field
-          label="Search"
-          type="search"
-          placeholder="Title or description"
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-        />
-        <SelectField label="Category" value={category} onChange={(e) => update({ category: e.target.value })}>
-          <option value="">All categories</option>
+        <div className="col-span-2 md:col-span-1">
+          <Field
+            label={t('list.search')}
+            type="search"
+            placeholder={t('list.searchPlaceholder')}
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+          />
+        </div>
+        <SelectField label={t('list.category')} value={category} onChange={(e) => update({ category: e.target.value })}>
+          <option value="">{t('list.allCategories')}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.slug}>
               {c.name}
             </option>
           ))}
         </SelectField>
-        <SelectField label="Status" value={status} onChange={(e) => update({ status: e.target.value })}>
-          <option value="">Any status</option>
-          {(Object.keys(STATUS_LABELS) as ReportStatus[]).map((s) => (
+        <SelectField label={t('list.status')} value={status} onChange={(e) => update({ status: e.target.value })}>
+          <option value="">{t('list.anyStatus')}</option>
+          {STATUSES.map((s) => (
             <option key={s} value={s}>
-              {STATUS_LABELS[s]}
+              {t(`status.${s}` as MessageKey)}
             </option>
           ))}
         </SelectField>
         <SelectField
-          label="Sort by"
+          label={t('list.sort')}
           value={ordering}
           onChange={(e) => update({ ordering: e.target.value === 'created_at' ? 'created_at' : '' })}
         >
-          <option value="-created_at">Newest first</option>
-          <option value="created_at">Oldest first</option>
+          <option value="-created_at">{t('list.newest')}</option>
+          <option value="created_at">{t('list.oldest')}</option>
         </SelectField>
-        <button type="submit" className={secondaryButton}>
-          Search
+        <button type="submit" className={`${secondaryButton} col-span-2 md:col-span-1`}>
+          {t('list.search')}
         </button>
         {user && !mine && (
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-800 md:col-span-full">
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-800 col-span-2 md:col-span-full">
             <input
               type="checkbox"
               checked={following}
               onChange={(e) => update({ following: e.target.checked ? 'true' : '' })}
               className="size-4"
             />
-            Following
+            {t('list.following')}
           </label>
         )}
       </form>
@@ -154,30 +159,30 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
             {error}
           </p>
         ) : loading && !data ? (
-          <p className="py-12 text-center text-slate-600">Loading reports...</p>
+          <p className="py-12 text-center text-slate-600">{t('list.loading')}</p>
         ) : data && data.results.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-surface px-6 py-14 text-center">
             <SearchX aria-hidden="true" size={32} className="mx-auto text-slate-400" />
             {filtersActive ? (
               <>
-                <h2 className="mt-3 font-display text-xl font-bold text-slate-900">No reports match these filters</h2>
-                <p className="mt-1 text-slate-600">Try a different search, or clear the filters.</p>
+                <h2 className="mt-3 font-display text-xl font-bold text-slate-900">{t('list.noMatch')}</h2>
+                <p className="mt-1 text-slate-600">{t('list.noMatchHint')}</p>
                 <button
                   type="button"
                   className={`${secondaryButton} mt-5`}
                   onClick={() => setParams(new URLSearchParams())}
                 >
-                  Clear filters
+                  {t('list.clear')}
                 </button>
               </>
             ) : (
               <>
                 <h2 className="mt-3 font-display text-xl font-bold text-slate-900">
-                  {mine ? 'You have not reported anything yet' : 'No reports yet'}
+                  {mine ? t('list.emptyMine') : t('list.empty')}
                 </h2>
-                <p className="mt-1 text-slate-600">See a problem nearby? Add the first report.</p>
+                <p className="mt-1 text-slate-600">{t('list.emptyHint')}</p>
                 <Link to="/reports/new" className={`${primaryButton} mt-5`}>
-                  Report a problem
+                  {t('nav.report')}
                 </Link>
               </>
             )}
@@ -186,9 +191,9 @@ export function ReportsList({ mine = false }: { mine?: boolean }) {
           data && (
             <>
               <p className="mb-3 text-sm text-slate-600">
-                {data.count} {data.count === 1 ? 'report' : 'reports'}
+                {t(data.count === 1 ? 'list.count' : 'list.countMany', { n: data.count })}
               </p>
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {data.results.map((report) => (
                   <li key={report.id}>
                     <ReportCard report={report} />

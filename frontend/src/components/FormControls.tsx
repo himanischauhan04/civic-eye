@@ -44,7 +44,7 @@ export function SelectField({ label, error, children, ...props }: SelectFieldPro
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`${BASE} h-11 ${error ? 'border-red-500' : 'border-slate-300'}`}
+        className={`${BASE} h-10 ${error ? 'border-red-500' : 'border-slate-300'}`}
         {...props}
       >
         {children}
@@ -75,7 +75,7 @@ export function TextAreaField({ label, error, hint, ...props }: TextAreaFieldPro
 }
 
 export const primaryButton =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-civic-600 px-5 font-semibold text-white transition-colors hover:bg-civic-500 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-civic-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-civic-500 disabled:cursor-not-allowed disabled:opacity-60'
 
 export const secondaryButton =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface px-5 font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-surface px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60'

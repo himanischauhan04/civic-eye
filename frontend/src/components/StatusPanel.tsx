@@ -39,7 +39,7 @@ export function StatusPanel({
 
   if (options.length === 0) {
     return (
-      <section aria-labelledby="status-heading" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
+      <section aria-labelledby="status-heading" className="rounded-lg border border-slate-200 bg-surface p-4">
         {heading}
         <p className="mt-2 text-sm text-slate-600">
           {FINISHED.includes(report.status)
@@ -75,7 +75,7 @@ export function StatusPanel({
   }
 
   return (
-    <section aria-labelledby="status-heading" className="rounded-xl border border-civic-300 bg-surface p-5 shadow-sm">
+    <section aria-labelledby="status-heading" className="rounded-lg border border-civic-300 bg-surface p-4">
       {heading}
       <form onSubmit={submit} className="mt-3 space-y-3" noValidate>
         <SelectField

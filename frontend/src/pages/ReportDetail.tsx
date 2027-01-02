@@ -27,11 +27,11 @@ function Gallery({ report }: { report: Report }) {
   if (!image) return null
   return (
     <div>
-      <div className="overflow-hidden rounded-xl bg-slate-900">
+      <div className="overflow-hidden rounded-lg bg-slate-900">
         <img
           src={image.url}
           alt={`Photo ${shown + 1} of ${report.images.length}: ${report.title}`}
-          className="max-h-[28rem] w-full object-contain"
+          className="max-h-64 w-full object-contain"
         />
       </div>
       {report.images.length > 1 && (
@@ -43,7 +43,7 @@ function Gallery({ report }: { report: Report }) {
                 onClick={() => setIndex(i)}
                 aria-label={`Show photo ${i + 1}`}
                 aria-current={i === shown}
-                className={`size-16 overflow-hidden rounded-lg border-2 ${i === shown ? 'border-civic-500' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                className={`size-12 overflow-hidden rounded-md border-2 ${i === shown ? 'border-civic-500' : 'border-transparent opacity-70 hover:opacity-100'}`}
               >
                 <img src={img.url} alt="" className="size-full object-cover" />
               </button>
@@ -57,7 +57,7 @@ function Gallery({ report }: { report: Report }) {
 
 function History({ report }: { report: Report }) {
   return (
-    <section aria-labelledby="history-heading" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
+    <section aria-labelledby="history-heading" className="rounded-lg border border-slate-200 bg-surface p-4">
       <h2 id="history-heading" className="font-display text-lg font-bold text-slate-900">
         History
       </h2>
@@ -125,11 +125,7 @@ function EditForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="space-y-4 rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
-    >
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-lg border border-slate-200 bg-surface p-4">
       <h2 className="font-display text-lg font-bold text-slate-900">Edit report</h2>
       <p className="text-sm text-slate-600">
         You can change the text and the photos while the report is pending. The place cannot be changed.
@@ -259,7 +255,7 @@ export function ReportDetail() {
     )
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6">
       <p className="text-sm">
         <Link to="/reports" className="text-civic-600 underline underline-offset-4 hover:text-civic-500">
           All reports
@@ -275,7 +271,7 @@ export function ReportDetail() {
               {report.category.name}
             </span>
           </div>
-          <h1 className="mt-2 break-words font-display text-3xl font-bold text-slate-900">{report.title}</h1>
+          <h1 className="mt-1.5 break-words font-display text-2xl font-bold text-slate-900">{report.title}</h1>
         </div>
         {(report.permissions.can_edit || report.permissions.can_delete || report.community.can_follow) && !editing && (
           <div className="flex flex-wrap items-start gap-2">
@@ -307,7 +303,7 @@ export function ReportDetail() {
         <div
           role="alertdialog"
           aria-labelledby="delete-title"
-          className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4"
+          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4"
         >
           <p id="delete-title" className="font-medium text-red-900">
             Delete this report and its photos? This cannot be undone.
@@ -337,8 +333,8 @@ export function ReportDetail() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-6">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="space-y-4">
           <Gallery report={report} />
           {editing && (
             <PhotoManager
@@ -358,9 +354,9 @@ export function ReportDetail() {
           ) : (
             <section
               aria-labelledby="description-heading"
-              className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm"
+              className="rounded-lg border border-slate-200 bg-surface p-4"
             >
-              <h2 id="description-heading" className="font-display text-lg font-bold text-slate-900">
+              <h2 id="description-heading" className="font-display text-base font-bold text-slate-900">
                 Description
               </h2>
               <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed text-slate-800">
@@ -387,9 +383,9 @@ export function ReportDetail() {
           )}
         </div>
 
-        <aside className="space-y-6">
-          <section aria-label="Details" className="rounded-xl border border-slate-200 bg-surface p-5 shadow-sm">
-            <dl className="space-y-4 text-sm">
+        <aside className="space-y-4">
+          <section aria-label="Details" className="rounded-lg border border-slate-200 bg-surface p-4">
+            <dl className="space-y-3 text-sm">
               <div className="flex gap-3">
                 <dt className="mt-0.5 text-slate-500">
                   <UserIcon aria-hidden="true" size={16} />
@@ -416,7 +412,7 @@ export function ReportDetail() {
               </div>
             </dl>
           </section>
-          <section aria-label="Map" className="rounded-xl border border-slate-200 bg-surface p-3 shadow-sm">
+          <section aria-label="Map" className="rounded-lg border border-slate-200 bg-surface p-2.5">
             <MiniMap
               key={report.id}
               latitude={report.latitude}

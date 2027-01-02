@@ -39,7 +39,7 @@ export function Field({ label, error, variant = 'light', ...inputProps }: FieldP
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={`mt-1.5 block h-11 w-full rounded-lg border px-3.5 shadow-sm transition-colors ${s.input} ${
+        className={`mt-1.5 block h-10 w-full rounded-lg border px-3.5 shadow-sm transition-colors ${s.input} ${
           error ? s.borderError : s.border
         }`}
         {...inputProps}

@@ -226,3 +226,14 @@ Newest entries at the bottom. Record what was done, what was decided, and what w
 - Tests: 185 frontend (171 + 14 new: theme default / toggle / saved choice beats the device / follows a device change / garbage in storage; language switch, saved language, unknown saved language, `{values}`, fallback to English, Intl formats, no blank Hindi key; phone menu; footer) and 416 backend (409 + 7 new for stats: anonymous, empty site, Rejected never counted, same for owner and moderator, every open status is pending, cache header, one query). `tsc`, `oxlint`, build clean.
 - Checked in Chromium (light and dark, 360 / 390 / 768 / 1280 px, Home, Reports, Map, New report, Account, Report detail): no sideways scrolling, no page errors.
 - Not yet done (by design): the compact Home, Reports list and Report detail layouts (U2); FAQ, Contact, more translations (U3). Hindi wording should be read by a Hindi speaker before it is called final.
+
+### 2027-01-01: Step U2 (UI polish, part 2: pages)
+- **Home** is now a light, calm page (no dark hero, no map backdrop): short headline and one-paragraph pitch, sign-up/log-in buttons (or Report / Browse when logged in), a three-number strip from `GET /api/stats/` (shows dashes while loading or if the call fails), category chips (from `/api/categories/`, each links to `/reports?category=<slug>`), the 8 newest real reports as compact cards with a "View all reports" link, and a three-step "How a report gets fixed" row. Uses the same `bg-surface` / slate tokens, so the dark theme follows automatically.
+- **ReportCard** is compact: on phones it is a row (96px photo on the left), from `sm` up a small vertical card with a 16:9 photo; smaller type, thinner border, no shadow or hover-zoom. The whole card is still one link. Votes/comments/dates use the language switcher (`card.*` keys, `formatDate`).
+- **Reports list:** tighter header and filter bar (2-column filters on phones), cards in a 1/2/3/4-column grid with smaller gaps, every visible word translated (English and Hindi).
+- **StatusBadge** text is translated (`status.*` keys).
+- **Report detail:** page width 896px (was 1152px), main column about 620px beside a 256px side column; smaller title, gallery capped at 256px tall, smaller thumbnails, thinner panels (`p-4`, no shadow). Detail page words are still English; they are translated in U3.
+- Buttons are 40px high (was 44px) and form fields 40px (was 44px).
+- Tests: 192 frontend (185 + 7 new in `Home.test.tsx`: live numbers, stats failure keeps dashes, newest reports and link, empty state, category chips, visitor vs logged-in buttons, Hindi text and Indian number grouping). Two `App.test.tsx` tests needed their fake server to answer the Home page's requests. `tsc`, `oxlint`, build clean.
+- Chromium (light and dark, 360/390/768/1280 px, Home, Reports, Map, New report, Account, Report detail): no sideways scrolling, no page errors; screenshots reviewed.
+- Backend: unchanged in U2.

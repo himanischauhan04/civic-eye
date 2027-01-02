@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { resetApiState } from './lib/api'
-import { mockFetch, USER } from './test/helpers'
+import { CATEGORIES, mockFetch, page, USER } from './test/helpers'
 
 beforeEach(() => {
   resetApiState()
@@ -13,6 +13,14 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+/** What the Home page asks for besides the session. */
+function homeData(url: string) {
+  if (url === '/api/stats/') return { status: 200, body: { filed: 3, pending: 2, resolved: 1 } }
+  if (url === '/api/categories/') return { status: 200, body: CATEGORIES }
+  if (url.startsWith('/api/reports/')) return { status: 200, body: page([]) }
+  return null
+}
+
 describe('App', () => {
   it('shows the logged-out navbar when there is no session', async () => {
     mockFetch([{ status: 401, body: { detail: 'Refresh token missing.' } }])
@@ -21,10 +29,11 @@ describe('App', () => {
   })
 
   it('restores the session on startup', async () => {
-    mockFetch([
-      { status: 200, body: { access: 'tok' } },
-      { status: 200, body: USER },
-    ])
+    mockFetch((url) => {
+      if (url === '/api/auth/refresh/') return { status: 200, body: { access: 'tok' } }
+      if (url === '/api/auth/me/') return { status: 200, body: USER }
+      return homeData(url) ?? { status: 404 }
+    })
     render(<App />)
     expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Asha' })).toBeInTheDocument()
@@ -82,7 +91,8 @@ describe('App', () => {
     const calls = mockFetch((url) => {
       if (url === '/api/auth/refresh/') return { status: 200, body: { access: 'tok' } }
       if (url === '/api/auth/me/') return { status: 200, body: USER }
-      return { status: 204 }
+      if (url === '/api/auth/logout/') return { status: 204 }
+      return homeData(url) ?? { status: 404 }
     })
     render(<App />)
     const user = userEvent.setup()

@@ -1,119 +1,141 @@
-import {
-  Camera,
-  CircleCheck,
-  Construction,
-  Droplets,
-  Lightbulb,
-  Trash2,
-  Users,
-  Waves,
-  type LucideIcon,
-} from 'lucide-react'
+import { Camera, CircleCheck, Users, type LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { Backdrop } from '../components/Backdrop'
+import { CategoryIcon } from '../components/CategoryIcon'
+import { primaryButton, secondaryButton } from '../components/FormControls'
+import { ReportCard } from '../components/ReportCard'
+import { StatsStrip } from '../components/StatsStrip'
+import { useI18n } from '../i18n/context'
+import type { MessageKey } from '../i18n/en'
+import { reportsApi } from '../lib/reports'
+import type { Category, ReportSummary } from '../types'
 
-const CATEGORIES: { label: string; Icon: LucideIcon }[] = [
-  { label: 'Potholes', Icon: Construction },
-  { label: 'Streetlights', Icon: Lightbulb },
-  { label: 'Garbage', Icon: Trash2 },
-  { label: 'Water leaks', Icon: Droplets },
-  { label: 'Drainage', Icon: Waves },
+const STEPS: { n: 1 | 2 | 3; Icon: LucideIcon }[] = [
+  { n: 1, Icon: Camera },
+  { n: 2, Icon: Users },
+  { n: 3, Icon: CircleCheck },
 ]
 
-const STEPS: { title: string; text: string; Icon: LucideIcon }[] = [
-  { title: 'Report it', text: 'Add a photo and a pin. It goes on the public map.', Icon: Camera },
-  { title: 'Neighbours confirm it', text: 'Residents say whether it is still there or already fixed.', Icon: Users },
-  {
-    title: 'Follow it to resolved',
-    text: 'Moderators update the status, and the history stays visible.',
-    Icon: CircleCheck,
-  },
-]
-
+/** Light, calm start page: a short pitch, live numbers, the newest real reports, and how it works. */
 export function Home() {
   const { user } = useAuth()
+  const { t } = useI18n()
+  const [categories, setCategories] = useState<Category[]>([])
+  // null = still loading; [] = loaded and empty (or failed)
+  const [recent, setRecent] = useState<ReportSummary[] | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    reportsApi
+      .categories()
+      .then((c) => !cancelled && setCategories(c))
+      .catch(() => undefined)
+    reportsApi
+      .list({ page: 1 })
+      .then((p) => !cancelled && setRecent(p.results.slice(0, 8)))
+      .catch(() => !cancelled && setRecent([]))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   return (
-    // One screen on desktop: navbar (4rem) + this block = 100% of the window height.
-    <Backdrop className="flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-12 sm:px-6">
-        <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight tracking-[-0.01em] text-white sm:text-5xl">
-          See a problem on your street? Put it on the map.
-        </h1>
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-200">
-          Report potholes, broken streetlights and overflowing bins with a photo and a pin. Neighbours confirm them,
-          moderators track them, and everyone can see when they are fixed.
-        </p>
-
-        {user ? (
-          <div className="mt-7 max-w-xl rounded-xl border border-white/15 bg-white/10 p-4 text-slate-100 backdrop-blur">
-            <p>
-              Welcome back, <strong className="text-white">{user.display_name}</strong>.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <Link
-                to="/reports/new"
-                className="rounded-lg bg-leaf-400 px-4 py-2 text-sm font-semibold text-ink-950 transition-colors hover:bg-leaf-300"
-              >
-                Report a problem
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <section className="max-w-2xl">
+        <h1 className="font-display text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{t('home.title')}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">{t('home.lead')}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {user ? (
+            <>
+              <p className="mr-2 w-full text-sm text-slate-700">{t('home.welcome', { name: user.display_name })}</p>
+              <Link to="/reports/new" className={primaryButton}>
+                {t('nav.report')}
               </Link>
-              <Link
-                to="/reports"
-                className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/15"
-              >
-                Browse reports
+              <Link to="/reports" className={secondaryButton}>
+                {t('home.browse')}
               </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to="/register"
-              className="rounded-lg bg-leaf-400 px-5 py-2.5 text-center font-semibold text-ink-950 shadow-lg shadow-leaf-400/20 transition-colors hover:bg-leaf-300"
-            >
-              Create an account
-            </Link>
-            <Link
-              to="/login"
-              className="rounded-lg border border-white/30 bg-white/5 px-5 py-2.5 text-center font-semibold text-white backdrop-blur transition-colors hover:bg-white/15"
-            >
-              Log in
-            </Link>
-          </div>
-        )}
+            </>
+          ) : (
+            <>
+              <Link to="/register" className={primaryButton}>
+                {t('home.create')}
+              </Link>
+              <Link to="/login" className={secondaryButton}>
+                {t('nav.login')}
+              </Link>
+            </>
+          )}
+        </div>
+      </section>
 
-        <ul className="mt-8 flex flex-wrap gap-2" aria-label="Things you can report">
-          {CATEGORIES.map(({ label, Icon }) => (
-            <li
-              key={label}
-              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-ink-900/70 px-3 py-1 text-sm text-slate-200"
-            >
-              <Icon aria-hidden="true" size={14} className="text-leaf-400" />
-              {label}
-            </li>
-          ))}
-        </ul>
+      <div className="mt-6">
+        <StatsStrip />
       </div>
 
-      <section className="border-t border-white/10 bg-[#07121f]/80 backdrop-blur-sm" aria-labelledby="how-heading">
-        <h2 id="how-heading" className="sr-only">
-          How a report gets fixed
+      {categories.length > 0 && (
+        <section className="mt-6" aria-labelledby="types-heading">
+          <h2 id="types-heading" className="text-sm font-semibold text-slate-700">
+            {t('home.categories')}
+          </h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {categories.map((c) => (
+              <li key={c.id}>
+                <Link
+                  to={`/reports?category=${c.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-3 py-1 text-sm text-slate-700 hover:border-civic-400"
+                >
+                  <CategoryIcon name={c.icon} size={14} className="text-civic-600" />
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-8" aria-labelledby="recent-heading">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="recent-heading" className="font-display text-lg font-bold text-slate-900">
+            {t('home.recent')}
+          </h2>
+          <Link to="/reports" className="text-sm font-medium text-civic-600 hover:underline">
+            {t('home.viewAll')}
+          </Link>
+        </div>
+        {recent && recent.length === 0 ? (
+          <p className="mt-3 rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
+            {t('home.recentEmpty')}
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(recent ?? []).map((report) => (
+              <li key={report.id}>
+                <ReportCard report={report} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-8 border-t border-slate-200 pt-6" aria-labelledby="how-heading">
+        <h2 id="how-heading" className="font-display text-lg font-bold text-slate-900">
+          {t('home.how')}
         </h2>
-        <ol className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 md:grid-cols-3 md:gap-8">
-          {STEPS.map(({ title, text, Icon }) => (
-            <li key={title} className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-civic-500/20 text-civic-300">
-                <Icon aria-hidden="true" size={18} />
+        <ol className="mt-3 grid gap-4 md:grid-cols-3">
+          {STEPS.map(({ n, Icon }) => (
+            <li key={n} className="flex items-start gap-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-slate-100 text-civic-600">
+                <Icon aria-hidden="true" size={16} />
               </span>
               <div>
-                <h3 className="font-display text-base font-bold text-white">{title}</h3>
-                <p className="mt-0.5 text-sm leading-snug text-slate-300">{text}</p>
+                <h3 className="text-sm font-semibold text-slate-900">{t(`home.step${n}.title` as MessageKey)}</h3>
+                <p className="mt-0.5 text-sm leading-snug text-slate-600">{t(`home.step${n}.text` as MessageKey)}</p>
               </div>
             </li>
           ))}
         </ol>
       </section>
-
-    </Backdrop>
+    </div>
   )
 }
