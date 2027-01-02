@@ -84,138 +84,146 @@ export function Home() {
   }
 
   return (
-    <div className="page">
-      <header className="max-w-3xl">
-        <p className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-surface px-3 py-1 text-xs font-medium text-slate-600">
-          <span aria-hidden="true" className="size-2 rounded-full bg-leaf-500" />
-          {t('home.status')}
-        </p>
-        <h1 className="page-title mt-3">{t('home.title')}</h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">{t('home.subtitle')}</p>
-        <div className="mt-5 flex flex-wrap gap-2.5">
-          <Link to="/reports/new" className={primaryButton}>
-            {t('nav.report')}
-          </Link>
-          <Link to="/map" className={secondaryButton}>
-            {t('home.openMap')}
-          </Link>
+    <div>
+      {/* The hero band: full width, a quiet tinted surface and a bottom border, so it reads as the page header. */}
+      <div className="border-b border-slate-200 bg-slate-100">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
+          <header className="mx-auto max-w-3xl text-center">
+            <p className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-surface px-3 py-1 text-xs font-medium text-slate-600">
+              <span aria-hidden="true" className="size-2 rounded-full bg-leaf-500" />
+              {t('home.status')}
+            </p>
+            <h1 className="page-title mt-4 text-[2rem]! md:text-5xl!">{t('home.title')}</h1>
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
+              {t('home.subtitle')}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+              <Link to="/reports/new" className={primaryButton}>
+                {t('nav.report')}
+              </Link>
+              <Link to="/map" className={secondaryButton}>
+                {t('home.openMap')}
+              </Link>
+            </div>
+          </header>
+          <div className="mx-auto mt-8 max-w-4xl md:mt-10">
+            <KpiCards stats={stats} />
+          </div>
         </div>
-      </header>
-
-      <div className="mt-8">
-        <KpiCards stats={stats} />
       </div>
 
-      <Section id="browse-heading" title={t('home.browse.title')} lead={t('home.browse.lead')}>
-        <ul className="flex flex-wrap gap-2">
-          <li>
-            <Link to="/reports" className={pill}>
-              {t('home.pill.all')}
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6 sm:pb-10">
+        <Section id="browse-heading" title={t('home.browse.title')} lead={t('home.browse.lead')} first>
+          <ul className="flex flex-wrap gap-2">
+            <li>
+              <Link to="/reports" className={pill}>
+                {t('home.pill.all')}
+              </Link>
+            </li>
+            <li>
+              <Link to="/reports?status=PENDING" className={pill}>
+                {t('home.pill.pending')}
+              </Link>
+            </li>
+            <li>
+              <Link to="/reports?status=RESOLVED" className={pill}>
+                {t('home.pill.solved')}
+              </Link>
+            </li>
+            <li>
+              <button type="button" onClick={goNearMe} disabled={locating} className={`${pill} disabled:opacity-60`}>
+                <LocateFixed aria-hidden="true" size={15} />
+                {locating ? t('home.near.busy') : t('home.pill.near')}
+              </button>
+            </li>
+          </ul>
+          {locationError && (
+            <p role="alert" className="mt-2 text-sm text-red-700">
+              {t('home.near.error')}
+            </p>
+          )}
+          {categories.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-sm font-semibold text-slate-900">{t('home.byCategory')}</h3>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {categories.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/reports?category=${c.slug}`} className={pill}>
+                      <CategoryIcon name={c.icon} size={15} className="text-civic-600" />
+                      {c.name}
+                      {stats && <span className="meta-text tabular-nums">{stats.by_category?.[c.slug] ?? 0}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Section>
+
+        <Section
+          id="recent-heading"
+          title={t('home.recent')}
+          lead={t('home.recent.lead')}
+          action={
+            <Link to="/reports" className="text-civic-600 hover:underline">
+              {t('home.viewAll')}
             </Link>
-          </li>
-          <li>
-            <Link to="/reports?status=PENDING" className={pill}>
-              {t('home.pill.pending')}
-            </Link>
-          </li>
-          <li>
-            <Link to="/reports?status=RESOLVED" className={pill}>
-              {t('home.pill.solved')}
-            </Link>
-          </li>
-          <li>
-            <button type="button" onClick={goNearMe} disabled={locating} className={`${pill} disabled:opacity-60`}>
-              <LocateFixed aria-hidden="true" size={15} />
-              {locating ? t('home.near.busy') : t('home.pill.near')}
-            </button>
-          </li>
-        </ul>
-        {locationError && (
-          <p role="alert" className="mt-2 text-sm text-red-700">
-            {t('home.near.error')}
-          </p>
-        )}
-        {categories.length > 0 && (
-          <div className="mt-5">
-            <h3 className="text-sm font-semibold text-slate-900">{t('home.byCategory')}</h3>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {categories.map((c) => (
-                <li key={c.id}>
-                  <Link to={`/reports?category=${c.slug}`} className={pill}>
-                    <CategoryIcon name={c.icon} size={15} className="text-civic-600" />
-                    {c.name}
-                    {stats && <span className="meta-text tabular-nums">{stats.by_category?.[c.slug] ?? 0}</span>}
-                  </Link>
+          }
+        >
+          {recent && recent.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
+              {t('home.recentEmpty')}
+            </p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {(recent ?? []).map((report) => (
+                <li key={report.id}>
+                  <ReportCard report={report} />
                 </li>
               ))}
             </ul>
-          </div>
-        )}
-      </Section>
+          )}
+        </Section>
 
-      <Section
-        id="recent-heading"
-        title={t('home.recent')}
-        lead={t('home.recent.lead')}
-        action={
-          <Link to="/reports" className="text-civic-600 hover:underline">
-            {t('home.viewAll')}
-          </Link>
-        }
-      >
-        {recent && recent.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
-            {t('home.recentEmpty')}
-          </p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {(recent ?? []).map((report) => (
-              <li key={report.id}>
-                <ReportCard report={report} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section id="how-heading" title={t('home.how')} lead={t('home.how.lead')}>
-        <ol className="grid gap-3 md:grid-cols-3">
-          {STEPS.map(({ n, Icon }) => (
-            <li key={n} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-slate-100 text-civic-600">
-                <Icon aria-hidden="true" size={18} />
-              </span>
-              <div>
-                <h3 className="font-semibold text-slate-900">{t(`home.step${n}.title` as MessageKey)}</h3>
-                <p className="mt-1 text-sm leading-snug text-slate-600">{t(`home.step${n}.text` as MessageKey)}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      <Section id="explore-heading" title={t('home.explore')}>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {EXPLORE.map(({ to, key, Icon }) => (
-            <li key={key}>
-              <Link
-                to={to}
-                className="flex h-full items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4 transition-colors hover:border-civic-400"
-              >
+        <Section id="how-heading" title={t('home.how')} lead={t('home.how.lead')}>
+          <ol className="grid gap-3 md:grid-cols-3">
+            {STEPS.map(({ n, Icon }) => (
+              <li key={n} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4">
                 <span className="grid size-9 shrink-0 place-items-center rounded-md bg-slate-100 text-civic-600">
                   <Icon aria-hidden="true" size={18} />
                 </span>
-                <span>
-                  <span className="block font-semibold text-slate-900">{t(`home.explore.${key}` as MessageKey)}</span>
-                  <span className="mt-0.5 block text-sm leading-snug text-slate-600">
-                    {t(`home.explore.${key}Text` as MessageKey)}
+                <div>
+                  <h3 className="font-semibold text-slate-900">{t(`home.step${n}.title` as MessageKey)}</h3>
+                  <p className="mt-1 text-sm leading-snug text-slate-600">{t(`home.step${n}.text` as MessageKey)}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        <Section id="explore-heading" title={t('home.explore')}>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {EXPLORE.map(({ to, key, Icon }) => (
+              <li key={key}>
+                <Link
+                  to={to}
+                  className="flex h-full items-start gap-3 rounded-lg border border-slate-200 bg-surface p-4 transition-colors hover:border-civic-400"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-slate-100 text-civic-600">
+                    <Icon aria-hidden="true" size={18} />
                   </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Section>
+                  <span>
+                    <span className="block font-semibold text-slate-900">{t(`home.explore.${key}` as MessageKey)}</span>
+                    <span className="mt-0.5 block text-sm leading-snug text-slate-600">
+                      {t(`home.explore.${key}Text` as MessageKey)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
     </div>
   )
 }
